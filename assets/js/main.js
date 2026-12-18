@@ -1,0 +1,678 @@
+/* Angel Travels — interactions
+   Vanilla JS, no dependencies. Every interactive piece lives in its own block below. */
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const WA_NUMBER = '919909990520';
+
+  const markReady = () => root.classList.add('ready');
+
+  /* ───────────────────────── Toast ───────────────────────── */
+  const toastEl = $('#toast');
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 2600);
+  }
+
+  /* ───────────────────────── Smooth scroll ───────────────────────── */
+  let scrollAnim = null;
+  function scrollToY(y) {
+    const start = window.scrollY;
+    const dist = y - start;
+    if (reduced || Math.abs(dist) < 2) { window.scrollTo(0, y); return; }
+    const dur = clamp(Math.abs(dist) * 0.45, 700, 1500);
+    const t0 = performance.now();
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    cancelAnimationFrame(scrollAnim);
+    const step = (now) => {
+      const t = clamp((now - t0) / dur, 0, 1);
+      window.scrollTo(0, start + dist * ease(t));
+      if (t < 1) scrollAnim = requestAnimationFrame(step);
+    };
+    scrollAnim = requestAnimationFrame(step);
+    // Any manual scroll input takes over immediately.
+    const cancel = () => { cancelAnimationFrame(scrollAnim); window.removeEventListener('wheel', cancel); window.removeEventListener('touchstart', cancel); };
+    window.addEventListener('wheel', cancel, { passive: true, once: true });
+    window.addEventListener('touchstart', cancel, { passive: true, once: true });
+  }
+  function scrollToId(id) {
+    if (id === 'top' || id === '') { scrollToY(0); return true; }
+    const el = document.getElementById(id);
+    if (!el) return false;
+    const y = el.getBoundingClientRect().top + window.scrollY - (id === 'contact' || id === 'tours' ? 40 : 20);
+    scrollToY(Math.max(0, y));
+    return true;
+  }
+
+  /* ───────────────────────── Intro ───────────────────────── */
+  function runIntro() {
+    const overlay = $('#intro');
+    if (!root.hasAttribute('data-intro')) { overlay.remove(); markReady(); return; }
+
+    const setPhase = (p) => (p ? root.setAttribute('data-intro', p) : root.removeAttribute('data-intro'));
+    const backdrop = $('.intro-backdrop', overlay);
+    const lockup = $('#introLockup');
+    const tagline = $('#introTagline');
+    const icon = $('.lk-icon', lockup);
+    const angel = $('.lk-angel', lockup);
+    const travels = $('.lk-travels', lockup);
+    const words = $$('.tw', tagline);
+    const dot = $('.tw-dot', tagline);
+    const line = $('.intro-line span', overlay);
+    const hint = $('.intro-hint', overlay);
+
+    const OUT = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
+    const SOFT = 'cubic-bezier(0.25, 1, 0.5, 1)';
+    const IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
+    const running = new Set();
+    const timers = new Set();
+    let skipping = false, done = false;
+
+    const sleep = (ms) => new Promise((r) => { const id = setTimeout(() => { timers.delete(id); r(); }, ms); timers.add(id); });
+    const run = (el, frames, opts) => {
+      const a = el.animate(frames, { fill: 'both', ...opts });
+      running.add(a);
+      const { delay = 0, duration = 0 } = opts;
+      return Promise.race([a.finished, sleep(delay + duration + 300)]).finally(() => running.delete(a));
+    };
+
+    setPhase('playing');
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      setPhase(null);
+      overlay.remove();
+      events.forEach((t) => window.removeEventListener(t, skip));
+    };
+
+    function flyToHeader(duration) {
+      const target = $('[data-intro-target]').getBoundingClientRect();
+      const from = lockup.getBoundingClientRect();
+      const dx = target.left + target.width / 2 - (from.left + from.width / 2);
+      const dy = target.top + target.height / 2 - (from.top + from.height / 2);
+      const s = target.width / from.width;
+      return run(lockup, [{ transform: 'none' }, { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${s})` }], { duration, easing: SOFT });
+    }
+
+    function skip() {
+      if (skipping || done) return;
+      skipping = true;
+      running.forEach((a) => { try { a.finish(); } catch { a.cancel(); } });
+      markReady();
+      setPhase('landing');
+      Promise.all([
+        run(tagline, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }),
+        run(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: SOFT }),
+        flyToHeader(500),
+      ]).then(() => {
+        setPhase('handoff');
+        return run(overlay, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'linear' });
+      }).then(finish);
+    }
+
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    events.forEach((t) => window.addEventListener(t, skip, { passive: true }));
+
+    const prepare = () => Promise.all([
+      document.fonts ? document.fonts.ready : null,
+      ...[icon, angel, travels].map((img) => (img.decode ? img.decode().catch(() => {}) : null)),
+    ]);
+
+    (async () => {
+      await Promise.race([prepare(), sleep(2500)]);
+      if (skipping) return;
+
+      // 1 — the shield and bus arrive, 2 — ANGEL rises, 3 — TRAVELS rises, 4 — the tagline, word by word
+      const steps = [
+        run(line, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 2600, easing: IO }),
+        run(icon, [
+          { opacity: 0, transform: 'translateX(-40px) scale(0.7) rotate(-18deg)' },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 1100, easing: OUT }),
+        run(angel, [{ opacity: 0, transform: 'translateY(110%)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 420, easing: OUT }),
+        run(travels, [{ opacity: 0, transform: 'translateY(110%)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 760, easing: OUT }),
+        ...words.map((w, i) => run(w, [{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: 850, delay: 1150 + i * 190 + (i > 1 ? 120 : 0), easing: OUT })),
+        run(dot, [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 1520, easing: OUT }),
+      ];
+      await Promise.all(steps);
+      await sleep(500);
+      if (skipping) return;
+
+      // Tagline steps aside, then the logo glides into the navbar while the page fades in beneath.
+      run(hint, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+      run($('.intro-line', overlay), [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
+      await run(tagline, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 420, easing: OUT });
+      if (skipping) return;
+
+      setPhase('landing');
+      markReady();
+      await Promise.all([
+        run(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 1500, easing: SOFT }),
+        flyToHeader(1500),
+      ]);
+      if (skipping) return;
+
+      setPhase('handoff');
+      await run(overlay, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'linear' });
+      finish();
+    })().catch(() => { markReady(); finish(); });
+  }
+
+  /* ───────────────────────── Header ───────────────────────── */
+  const header = $('#header');
+  const menuToggle = $('#menuToggle');
+  const mobileMenu = $('#mobileMenu');
+  let menuOpen = false;
+
+  function setMenu(open) {
+    menuOpen = open;
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    mobileMenu.classList.toggle('is-open', open);
+    mobileMenu.inert = !open;
+    document.body.style.overflow = open ? 'hidden' : '';
+    header.classList.remove('is-hidden');
+  }
+  menuToggle.addEventListener('click', () => setMenu(!menuOpen));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
+
+  // Nav labels roll up and are replaced by a copy of themselves.
+  $$('.nav-link').forEach((a) => {
+    const t = a.textContent.trim();
+    a.innerHTML = `<span class="roll"><span>${t}</span><span aria-hidden="true">${t}</span></span>`;
+  });
+
+  // Every in-page link glides instead of jumping.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = a.getAttribute('href').slice(1);
+    if (a.dataset.prefill) prefillBooking(a.dataset.prefill, a.dataset.dest);
+    if (menuOpen) setMenu(false);
+    if (scrollToId(id)) e.preventDefault();
+    if (a.classList.contains('brand')) {
+      const ic = $('.lk-icon', a);
+      ic.animate([{ transform: 'none' }, { transform: 'rotate(-360deg) scale(.9)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.65,0,.35,1)' });
+    }
+  });
+
+  const navLinks = $$('.nav-link');
+  const trackedSections = ['about', 'services', 'fleet', 'reviews', 'contact'].map((id) => document.getElementById(id));
+  function updateActive() {
+    const mark = window.innerHeight * 0.4;
+    let active = null;
+    trackedSections.forEach((s) => { if (s.getBoundingClientRect().top <= mark) active = s.id; });
+    navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === `#${active}`));
+  }
+
+  /* ───────────────────────── Scroll-driven bits ───────────────────────── */
+  const progressBar = $('.scroll-progress');
+  const toTop = $('#toTop');
+  let lastY = window.scrollY;
+  let scrollVel = 0;
+
+  function onScroll() {
+    const y = window.scrollY;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? y / max : 0;
+    progressBar.style.transform = `scaleX(${p})`;
+    toTop.style.setProperty('--p', p.toFixed(4));
+    toTop.classList.toggle('is-visible', y > window.innerHeight * 0.8);
+
+    header.classList.toggle('is-scrolled', y > 40);
+    if (!menuOpen) {
+      if (y > 400 && y > lastY + 4) header.classList.add('is-hidden');
+      else if (y < lastY - 4 || y < 400) header.classList.remove('is-hidden');
+    }
+    scrollVel = y - lastY;
+    lastY = y;
+    updateActive();
+    updateFeature();
+    updateRoad();
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  toTop.addEventListener('click', () => scrollToY(0));
+
+  /* ───────────────────────── Magnetic buttons ───────────────────────── */
+  if (finePointer && !reduced) {
+    $$('.magnetic').forEach((el) => {
+      const inner = el.firstElementChild;
+      el.addEventListener('mousemove', (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        el.style.transition = 'transform .2s ease-out';
+        el.style.transform = `translate(${dx * 0.28}px, ${dy * 0.38}px)`;
+        if (inner) inner.style.transform = `translate(${dx * 0.08}px, ${dy * 0.1}px)`;
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transition = 'transform .8s cubic-bezier(.34,1.56,.64,1)';
+        el.style.transform = '';
+        if (inner) inner.style.transform = '';
+      });
+    });
+  }
+
+  // WhatsApp ghost button: the green fill grows from wherever the cursor enters.
+  $$('.btn-ghost').forEach((b) => {
+    b.addEventListener('mouseenter', (e) => {
+      const r = b.getBoundingClientRect();
+      b.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      b.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+  });
+
+  // Ripples on small tactile buttons.
+  function ripple(el, e) {
+    const r = el.getBoundingClientRect();
+    const s = Math.max(r.width, r.height);
+    const span = document.createElement('span');
+    span.className = 'ripple';
+    span.style.width = span.style.height = `${s}px`;
+    span.style.left = `${(e.clientX || r.left + r.width / 2) - r.left - s / 2}px`;
+    span.style.top = `${(e.clientY || r.top + r.height / 2) - r.top - s / 2}px`;
+    el.appendChild(span);
+    span.addEventListener('animationend', () => span.remove());
+  }
+
+  /* ───────────────────────── Reveals ───────────────────────── */
+  // Split headings into masked words.
+  $$('.split-reveal').forEach((h) => {
+    const words = h.textContent.trim().split(/\s+/);
+    h.setAttribute('aria-label', h.textContent.trim());
+    h.innerHTML = words.map((w, i) => `<span class="sw-mask" aria-hidden="true"><span class="sw" style="--w:${i}">${w}</span></span>`).join(' ');
+  });
+
+  function countUp(el) {
+    const end = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || '0', 10);
+    const suf = el.dataset.suffix || '';
+    if (reduced) { el.textContent = end.toFixed(dec) + suf; return; }
+    const t0 = performance.now();
+    const dur = 1800;
+    const step = (now) => {
+      const t = clamp((now - t0) / dur, 0, 1);
+      const e = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+      el.textContent = (end * e).toFixed(dec) + suf;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('is-in');
+      $$('[data-count]', en.target).forEach(countUp);
+      io.unobserve(en.target);
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+  $$('.reveal, .split-reveal, .img-reveal').forEach((el) => io.observe(el));
+
+  /* ───────────────────────── Marquee — reacts to scroll speed and direction ───────────────────────── */
+  {
+    const track = $('.marquee-track');
+    let x = 0, dir = 1, skew = 0, hovering = false;
+    track.addEventListener('mouseenter', () => (hovering = true));
+    track.addEventListener('mouseleave', () => (hovering = false));
+    (function loop() {
+      if (!reduced) {
+        if (Math.abs(scrollVel) > 1) dir = scrollVel > 0 ? 1 : -1;
+        const speed = (hovering ? 0.25 : 0.9) + Math.min(Math.abs(scrollVel) * 0.35, 18);
+        x -= speed * dir;
+        const half = track.scrollWidth / 2;
+        if (x <= -half) x += half;
+        if (x > 0) x -= half;
+        skew = lerp(skew, clamp(-scrollVel * 0.25, -8, 8), 0.1);
+        track.style.transform = `translate3d(${x}px,0,0) skewX(${skew}deg)`;
+        scrollVel *= 0.9;
+      }
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* ───────────────────────── Service cards — 3D tilt and a spotlight ───────────────────────── */
+  if (finePointer && !reduced) {
+    $$('.tilt').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        card.classList.add('tilting');
+        card.style.transform = `rotateX(${(0.5 - py) * 8}deg) rotateY(${(px - 0.5) * 10}deg) translateY(-6px)`;
+        card.style.setProperty('--gx', `${px * 100}%`);
+        card.style.setProperty('--gy', `${py * 100}%`);
+      });
+      card.addEventListener('mouseleave', () => {
+        card.classList.remove('tilting');
+        card.style.transform = '';
+      });
+    });
+  }
+
+  /* ───────────────────────── Ticket kinds → booking form ───────────────────────── */
+  $$('.ticket-kind').forEach((b) => {
+    b.style.position = 'relative';
+    b.style.overflow = 'hidden';
+    b.addEventListener('click', (e) => {
+      ripple(b, e);
+      const map = { flight: 'Flight', train: 'Train', bus: 'Bus', hotel: 'Hotel' };
+      prefillBooking('ticket', null, map[b.dataset.kind]);
+      setTimeout(() => scrollToId('contact'), 250);
+      toast(`${map[b.dataset.kind]} booking selected`);
+    });
+  });
+
+  /* ───────────────────────── Urbania feature — drive in on scroll ───────────────────────── */
+  const feature = $('#feature');
+  const van = $('.feature-van', feature);
+  const bgWord = $('.feature-bg-word', feature);
+  const road = $('.feature-road span', feature);
+  function updateFeature() {
+    const r = feature.getBoundingClientRect();
+    const total = feature.offsetHeight - window.innerHeight;
+    const p = clamp(-r.top / total, 0, 1);
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    const vw = window.innerWidth;
+    // Arrives from the left, eases to a stop, then creeps forward.
+    const arrive = 1 - Math.pow(1 - clamp(p / 0.55, 0, 1), 3);
+    const vx = lerp(-vw * 1.05, 0, arrive) + Math.max(0, p - 0.55) * vw * 0.18;
+    const moving = arrive < 1 ? 1 : 0.25;
+    const bob = Math.sin(p * 90) * 1.4 * moving;
+    van.style.transform = `translate3d(${vx}px, ${bob}px, 0)`;
+    bgWord.style.transform = `translate3d(${lerp(vw * 0.15, -vw * 0.55, p)}px,0,0)`;
+    road.style.transform = `translate3d(${-((p * 4000) % 48)}px,0,0)`;
+    feature.classList.toggle('specs-in', p > 0.4);
+  }
+
+  /* ───────────────────────── Tours accordion ───────────────────────── */
+  $$('.tour-row').forEach((row) => {
+    const btn = $('.tour-head', row);
+    btn.setAttribute('data-cursor', 'Open');
+    btn.addEventListener('click', () => {
+      const open = !row.classList.contains('is-open');
+      $$('.tour-row.is-open').forEach((r) => { r.classList.remove('is-open'); $('.tour-head', r).setAttribute('aria-expanded', 'false'); $('.tour-head', r).dataset.cursor = 'Open'; });
+      row.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.dataset.cursor = open ? 'Close' : 'Open';
+    });
+  });
+
+  /* ───────────────────────── Fleet gallery — drag along an arc ───────────────────────── */
+  const gallery = $('#gallery');
+  const cards = $$('.g-card', gallery);
+  {
+    let x = 0, target = 0, dragging = false, startX = 0, startT = 0, moved = 0, lastPX = 0, vel = 0, hover = false, visible = false;
+    let cardW = 300, spacing = 340, total = spacing * cards.length;
+    const measure = () => {
+      cardW = cards[0].offsetWidth;
+      spacing = cardW + Math.max(24, cardW * 0.14);
+      total = spacing * cards.length;
+    };
+    measure();
+    window.addEventListener('resize', measure);
+
+    function layout() {
+      const R = Math.max(window.innerWidth * 1.15, 1100);
+      cards.forEach((c, i) => {
+        let p = i * spacing + x;
+        p = ((p % total) + total) % total;
+        if (p > total / 2) p -= total;
+        const a = Math.asin(clamp(p / R, -1, 1));
+        const y = R - Math.cos(a) * R;
+        c.style.transform = `translate3d(${p - cardW / 2}px, ${y}px, 0) rotate(${(a * 180) / Math.PI}deg)`;
+        c.style.zIndex = String(1000 - Math.round(Math.abs(p)));
+      });
+    }
+
+    gallery.addEventListener('mouseenter', () => (hover = true));
+    gallery.addEventListener('mouseleave', () => (hover = false));
+    gallery.addEventListener('pointerdown', (e) => {
+      dragging = true; moved = 0; startX = lastPX = e.clientX; startT = target; vel = 0;
+      gallery.classList.add('is-dragging');
+      gallery.setPointerCapture(e.pointerId);
+    });
+    gallery.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      moved = Math.max(moved, Math.abs(dx));
+      vel = e.clientX - lastPX; lastPX = e.clientX;
+      target = startT + dx * 1.15;
+    });
+    const end = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      gallery.classList.remove('is-dragging');
+      target += vel * 14;
+      if (moved < 6) {
+        // A tap, not a drag: open the photo under the pointer.
+        const hit = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList && el.classList.contains('g-card'));
+        if (hit) openLightbox(cards.indexOf(hit));
+      }
+    };
+    gallery.addEventListener('pointerup', end);
+    gallery.addEventListener('pointercancel', end);
+    new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(gallery);
+
+    layout();
+    (function loop() {
+      if (visible) {
+        if (!dragging && !reduced) target -= hover ? 0.15 : 0.55;
+        x = lerp(x, target, dragging ? 0.25 : 0.075);
+        layout();
+      }
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* ───────────────────────── Lightbox ───────────────────────── */
+  const lb = $('#lightbox');
+  const lbImg = $('img', lb);
+  const lbCap = $('figcaption', lb);
+  let lbIndex = 0;
+  function showPhoto(i) {
+    lbIndex = (i + cards.length) % cards.length;
+    const card = cards[lbIndex];
+    lbImg.classList.remove('is-shown');
+    setTimeout(() => {
+      lbImg.src = $('img', card).src;
+      lbImg.alt = $('img', card).alt;
+      lbCap.textContent = card.dataset.caption;
+      const show = () => requestAnimationFrame(() => lbImg.classList.add('is-shown'));
+      if (lbImg.complete) show(); else lbImg.onload = show;
+    }, lb.classList.contains('is-open') ? 350 : 0);
+  }
+  function openLightbox(i) {
+    showPhoto(i);
+    lb.classList.add('is-open');
+    lb.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox() {
+    lb.classList.remove('is-open');
+    lb.setAttribute('aria-hidden', 'true');
+    lbImg.classList.remove('is-shown');
+    document.body.style.overflow = '';
+  }
+  $('.lb-close', lb).addEventListener('click', closeLightbox);
+  $('.lb-prev', lb).addEventListener('click', () => showPhoto(lbIndex - 1));
+  $('.lb-next', lb).addEventListener('click', () => showPhoto(lbIndex + 1));
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+  document.addEventListener('keydown', (e) => {
+    if (!lb.classList.contains('is-open')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowRight') showPhoto(lbIndex + 1);
+    if (e.key === 'ArrowLeft') showPhoto(lbIndex - 1);
+  });
+  {
+    let sx = null;
+    lb.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+    lb.addEventListener('touchend', (e) => {
+      if (sx === null) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 50) showPhoto(lbIndex + (dx < 0 ? 1 : -1));
+      sx = null;
+    });
+  }
+
+  /* ───────────────────────── Process road — the logo bus drives along as you scroll ───────────────────────── */
+  const roadEl = $('.steps-road');
+  function updateRoad() {
+    if (!roadEl) return;
+    const r = roadEl.getBoundingClientRect();
+    const p = clamp((window.innerHeight * 0.92 - r.top) / (window.innerHeight * 0.55), 0, 1);
+    roadEl.style.setProperty('--p', p.toFixed(4));
+    roadEl.style.setProperty('--road-w', `${roadEl.offsetWidth}px`);
+  }
+
+  /* ───────────────────────── Reviews ───────────────────────── */
+  {
+    const slides = $$('.review');
+    const now = $('#rcNow');
+    $('#rcTotal').textContent = String(slides.length).padStart(2, '0');
+    slides.forEach((s) => {
+      const p = $('p', s);
+      p.innerHTML = p.textContent.split(' ').map((w, i) => `<span class="rw" style="--w:${i}">${w}</span>`).join(' ');
+    });
+    const bar = $('.review-progress span');
+    const stage = $('.review-stage');
+    let i = 0, anim = null;
+    function go(n) {
+      slides[i].classList.remove('is-active');
+      i = (n + slides.length) % slides.length;
+      slides[i].classList.add('is-active');
+      now.textContent = String(i + 1).padStart(2, '0');
+      now.animate([{ transform: 'translateY(-60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.16,1,.3,1)' });
+      start();
+    }
+    function start() {
+      if (anim) anim.cancel();
+      if (reduced) return;
+      anim = bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 6500, easing: 'linear', fill: 'forwards' });
+      anim.onfinish = () => go(i + 1);
+      if (stage.matches(':hover')) anim.pause();
+    }
+    stage.addEventListener('mouseenter', () => anim && anim.pause());
+    stage.addEventListener('mouseleave', () => anim && anim.play());
+    $('.rc-prev').addEventListener('click', () => go(i - 1));
+    $('.rc-next').addEventListener('click', () => go(i + 1));
+    {
+      let sx = null;
+      stage.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (sx === null) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+        sx = null;
+      });
+    }
+    new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { start(); obs.disconnect(); } }).observe(stage);
+  }
+
+  /* ───────────────────────── Contact ───────────────────────── */
+  $('.c-mail').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const email = btn.dataset.email;
+    try {
+      await navigator.clipboard.writeText(email);
+      toast('Email copied — ' + email);
+      $('.c-ico', btn).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
+  });
+
+  const mapWrap = $('.map-wrap');
+  $('.map-veil', mapWrap).addEventListener('click', () => mapWrap.classList.add('is-live'));
+  mapWrap.addEventListener('mouseleave', () => mapWrap.classList.remove('is-live'));
+
+  /* ───────────────────────── Booking form ───────────────────────── */
+  const form = $('#bookingForm');
+  const tabs = $$('.b-tab', form);
+  const pill = $('.booking-pill', form);
+  const select = $('select[name="option"]', form);
+  const OPTIONS = {
+    vehicle: ['Force Urbania', 'Innova Crysta', 'Sedan', 'Tempo traveller / Bus'],
+    tour: ['1 – 4 travellers', '5 – 9 travellers', '10 – 17 travellers', '18+ (group)'],
+    ticket: ['Flight', 'Train', 'Bus', 'Hotel'],
+  };
+  let bookingType = 'vehicle';
+
+  function setType(type) {
+    bookingType = type;
+    tabs.forEach((t, idx) => {
+      const on = t.dataset.type === type;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', String(on));
+      if (on) pill.style.transform = `translateX(${idx * 100}%)`;
+    });
+    select.innerHTML = OPTIONS[type].map((o) => `<option>${o}</option>`).join('');
+    $$('[data-label-vehicle]', form).forEach((lab) => {
+      const next = lab.dataset[`label${type[0].toUpperCase()}${type.slice(1)}`];
+      if (lab.textContent !== next) {
+        lab.textContent = next;
+        lab.classList.remove('swap'); void lab.offsetWidth; lab.classList.add('swap');
+      }
+    });
+  }
+  tabs.forEach((t) => t.addEventListener('click', (e) => { ripple(t, e); setType(t.dataset.type); }));
+
+  function prefillBooking(type, dest, option) {
+    setType(type);
+    if (dest) $('input[name="to"]', form).value = dest;
+    if (option) select.value = option;
+  }
+
+  $$('input', form).forEach((inp) => inp.addEventListener('input', () => inp.closest('.field').classList.remove('is-error')));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const bad = [];
+    if (!data.name.trim()) bad.push('name');
+    if (data.phone.replace(/\D/g, '').length < 10) bad.push('phone');
+    if (bad.length) {
+      bad.forEach((n) => {
+        const f = $(`[name="${n}"]`, form).closest('.field');
+        f.classList.remove('is-error'); void f.offsetWidth; f.classList.add('is-error');
+      });
+      toast(bad.includes('name') ? 'Please add your name and phone number' : 'Please enter a valid phone number');
+      return;
+    }
+    const title = { vehicle: 'Vehicle rental', tour: 'Tour package', ticket: 'Ticket booking' }[bookingType];
+    const lines = [
+      `Hello Angel Travels! I'd like to enquire about: *${title}*`,
+      `Name: ${data.name}`,
+      `Phone: ${data.phone}`,
+      data.from && `From: ${data.from}`,
+      data.to && `To: ${data.to}`,
+      data.date && `Date: ${data.date}`,
+      `${{ vehicle: 'Vehicle', tour: 'Group', ticket: 'Type' }[bookingType]}: ${data.option}`,
+      data.note && `Note: ${data.note}`,
+    ].filter(Boolean);
+    const btn = $('.btn-send', form);
+    btn.classList.add('is-sent');
+    const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    setTimeout(() => window.open(url, '_blank', 'noopener'), 900);
+    setTimeout(() => btn.classList.remove('is-sent'), 3800);
+  });
+
+  /* ───────────────────────── Footer year ───────────────────────── */
+  $('#year').textContent = new Date().getFullYear();
+
+  /* ───────────────────────── Go ───────────────────────── */
+  onScroll();
+  runIntro();
+})();
