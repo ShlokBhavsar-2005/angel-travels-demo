@@ -1111,6 +1111,11 @@ html.ready .wa-float:hover { transform: scale(1.08); transition-delay: 0s; }
   .btn-drive, .btn-ghost { height: 54px; }
 }
 
+/* Shown without animation if the script could not run (see the safety net in index.html) */
+.failsafe .reveal, .failsafe .split-reveal .sw { opacity: 1; transform: none; }
+.failsafe .img-reveal { clip-path: none; }
+.failsafe .img-reveal img { transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .reveal, .hero-in, .split-reveal .sw, .hero-title .hero-in { opacity: 1 !important; transform: none !important; }

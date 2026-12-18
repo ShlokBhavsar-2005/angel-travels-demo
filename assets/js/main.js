@@ -125,7 +125,12 @@
     events.forEach((t) => window.addEventListener(t, skip, { passive: true }));
 
     const prepare = () => Promise.all([
-      document.fonts ? document.fonts.ready : null,
+      // Wait for the (non-blocking) font stylesheet, then the fonts; capped by the race below.
+      new Promise((r) => {
+        const css = $('#fontCss');
+        if (!css || css.media === 'all') r();
+        else { css.addEventListener('load', r); css.addEventListener('error', r); }
+      }).then(() => document.fonts && document.fonts.ready),
       ...[icon, angel, travels].map((img) => (img.decode ? img.decode().catch(() => {}) : null)),
     ]);
 
@@ -642,4 +647,5 @@
   /* ───────────────────────── Go ───────────────────────── */
   onScroll();
   runIntro();
+  window.__angelStarted = true;
 })();
