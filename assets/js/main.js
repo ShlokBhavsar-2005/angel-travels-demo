@@ -238,7 +238,6 @@
     scrollVel = y - lastY;
     lastY = y;
     updateActive();
-    updateFeature();
     updateRoad();
   }
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -375,28 +374,6 @@
     });
   });
 
-  /* ───────────────────────── Urbania feature — drive in on scroll ───────────────────────── */
-  const feature = $('#feature');
-  const van = $('.feature-van', feature);
-  const bgWord = $('.feature-bg-word', feature);
-  const road = $('.feature-road span', feature);
-  function updateFeature() {
-    const r = feature.getBoundingClientRect();
-    const total = feature.offsetHeight - window.innerHeight;
-    const p = clamp(-r.top / total, 0, 1);
-    if (r.bottom < 0 || r.top > window.innerHeight) return;
-    const vw = window.innerWidth;
-    // Arrives from the left, eases to a stop, then creeps forward.
-    const arrive = 1 - Math.pow(1 - clamp(p / 0.55, 0, 1), 3);
-    const vx = lerp(-vw * 1.05, 0, arrive) + Math.max(0, p - 0.55) * vw * 0.18;
-    const moving = arrive < 1 ? 1 : 0.25;
-    const bob = Math.sin(p * 90) * 1.4 * moving;
-    van.style.transform = `translate3d(${vx}px, ${bob}px, 0)`;
-    bgWord.style.transform = `translate3d(${lerp(vw * 0.15, -vw * 0.55, p)}px,0,0)`;
-    road.style.transform = `translate3d(${-((p * 4000) % 48)}px,0,0)`;
-    feature.classList.toggle('specs-in', p > 0.4);
-  }
-
   /* ───────────────────────── Tours accordion ───────────────────────── */
   $$('.tour-row').forEach((row) => {
     const btn = $('.tour-head', row);
@@ -410,30 +387,32 @@
     });
   });
 
-  /* ───────────────────────── Fleet gallery — drag along an arc ───────────────────────── */
+  /* ───────────────────────── Fleet gallery — a straight, endless strip ───────────────────────── */
   const gallery = $('#gallery');
   const cards = $$('.g-card', gallery);
+  // A second set of cards keeps the strip full on very wide screens.
+  const rail = [...cards, ...cards.map((c) => {
+    const copy = c.cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true');
+    return c.parentNode.appendChild(copy);
+  })];
   {
     let x = 0, target = 0, dragging = false, startX = 0, startT = 0, moved = 0, lastPX = 0, vel = 0, hover = false, visible = false;
-    let cardW = 300, spacing = 340, total = spacing * cards.length;
+    let cardW = 300, spacing = 340, total = spacing * rail.length;
     const measure = () => {
       cardW = cards[0].offsetWidth;
       spacing = cardW + Math.max(24, cardW * 0.14);
-      total = spacing * cards.length;
+      total = spacing * rail.length;
     };
     measure();
     window.addEventListener('resize', measure);
 
     function layout() {
-      const R = Math.max(window.innerWidth * 1.15, 1100);
-      cards.forEach((c, i) => {
+      rail.forEach((c, i) => {
         let p = i * spacing + x;
         p = ((p % total) + total) % total;
         if (p > total / 2) p -= total;
-        const a = Math.asin(clamp(p / R, -1, 1));
-        const y = R - Math.cos(a) * R;
-        c.style.transform = `translate3d(${p - cardW / 2}px, ${y}px, 0) rotate(${(a * 180) / Math.PI}deg)`;
-        c.style.zIndex = String(1000 - Math.round(Math.abs(p)));
+        c.style.transform = `translate3d(${p - cardW / 2}px, 0, 0)`;
       });
     }
 
@@ -459,7 +438,7 @@
       if (moved < 6) {
         // A tap, not a drag: open the photo under the pointer.
         const hit = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList && el.classList.contains('g-card'));
-        if (hit) openLightbox(cards.indexOf(hit));
+        if (hit) openLightbox(rail.indexOf(hit) % cards.length);
       }
     };
     gallery.addEventListener('pointerup', end);
@@ -582,18 +561,6 @@
   }
 
   /* ───────────────────────── Contact ───────────────────────── */
-  $('.c-mail').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    const email = btn.dataset.email;
-    try {
-      await navigator.clipboard.writeText(email);
-      toast('Email copied — ' + email);
-      $('.c-ico', btn).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
-    } catch {
-      window.location.href = `mailto:${email}`;
-    }
-  });
-
   const mapWrap = $('.map-wrap');
   $('.map-veil', mapWrap).addEventListener('click', () => mapWrap.classList.add('is-live'));
   mapWrap.addEventListener('mouseleave', () => mapWrap.classList.remove('is-live'));
