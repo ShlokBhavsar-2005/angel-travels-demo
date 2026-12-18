@@ -1111,6 +1111,13 @@ html.ready .wa-float:hover { transform: scale(1.08); transition-delay: 0s; }
   .btn-drive, .btn-ghost { height: 54px; }
 }
 
+/* Touch screens: tapping text must not select it or open Chrome's search bar.
+   Form fields stay selectable so people can edit what they type. */
+@media (hover: none) and (pointer: coarse) {
+  body { -webkit-user-select: none; user-select: none; }
+  input, textarea, select { -webkit-user-select: text; user-select: text; }
+}
+
 /* Shown without animation if the script could not run (see the safety net in index.html) */
 .failsafe .reveal, .failsafe .split-reveal .sw { opacity: 1; transform: none; }
 .failsafe .img-reveal { clip-path: none; }
