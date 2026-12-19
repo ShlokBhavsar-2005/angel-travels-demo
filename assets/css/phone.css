@@ -1,0 +1,142 @@
+/* Phone layout only. index.html loads this at 600px and narrower, so it never affects laptops. */
+
+/* Spacing: one rhythm for every section */
+.about, .tours, .trip, .process { padding-top: 56px; padding-bottom: 56px; }
+.services, .reviews, .contact { padding: 56px 0; }
+.fleet { padding: 56px 0 36px; }
+.section-head, .fleet .section-head { margin-bottom: 26px; }
+.section-head-split { gap: 12px; }
+.section-title { font-size: 2.05rem; text-wrap: balance; }
+
+/* Hero */
+.hero { min-height: 0; padding-top: calc(var(--header-h) + 14px); padding-bottom: 44px; }
+.hero-grid { gap: 22px; }
+.hero-title { font-size: 2.95rem; }
+.hero-visual { max-width: 290px; margin: 8px auto 0; }
+.btn-drive, .btn-ghost { height: 50px; }
+.hero-calc { margin-top: 4px; }
+.float-card { padding: 10px 13px; }
+.float-k { font-size: 1.2rem; }
+.marquee { padding: 16px 0; }
+.marquee-track span { font-size: 1.35rem; }
+
+/* About */
+.about { gap: 30px; }
+.about-img-main { aspect-ratio: 4 / 3.5; }
+.about-badge { width: 88px; height: 88px; top: -22px; }
+.about-badge img { width: 34px; }
+.about-text { margin-top: 14px; }
+.stats { margin-top: 24px; }
+.stat { padding: 14px 16px; }
+.stat-num { font-size: 1.95rem; }
+.stat-label { margin-top: 5px; letter-spacing: 0.08em; }
+
+/* Services: three cards and the ticket card make one 2 × 2 grid */
+.services > .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.services .section-head { grid-column: 1 / -1; margin-bottom: 12px; }
+.service-grid { display: contents; }
+.service-card { border-radius: 18px; }
+.service-inner { padding: 16px 14px; }
+.service-no { top: 14px; right: 14px; font-size: 0.95rem; }
+.service-icon { width: 46px; height: 46px; border-radius: 13px; margin-bottom: 14px; }
+.service-icon svg { width: 29px; height: 29px; }
+.service-name { font-size: 1.38rem; }
+.service-desc { display: none; }
+.service-list { margin: 10px 0 14px; gap: 4px; }
+.service-list li { padding-left: 13px; font-size: 0.79rem; line-height: 1.4; }
+.service-list li::before { width: 7px; }
+.service-card:hover .service-list li::before { width: 9px; }
+.service-inner .link-arrow { gap: 6px; font-size: 0.72rem; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; }
+.service-inner .link-arrow svg { width: 14px; height: 14px; }
+.ticket-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; max-width: none; }
+.ticket-kind { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 4px; border-radius: 16px; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: none; text-align: center; }
+.ticket-kind svg { width: 30px; height: 30px; }
+
+/* Trip calculator */
+.t-step { padding-bottom: 22px; }
+.t-step + .t-step { padding-top: 20px; }
+.t-step h3 { font-size: 1.45rem; margin-bottom: 12px; }
+.trip-grid { gap: 26px; }
+.t-vehicles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.t-veh > span { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 14px; }
+.t-veh:last-child { grid-column: 1 / -1; }
+.t-veh:last-child > span { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; padding: 9px 14px; }
+.t-veh svg { width: 48px; height: 25px; }
+.t-tries { margin-bottom: 14px; }
+.t-tries button { font-size: 0.74rem; padding: 8px 12px; }
+.t-stop { gap: 10px; padding-bottom: 8px; }
+.t-stop::before { left: 13px; }
+.t-pin { width: 28px; height: 28px; }
+.t-end { gap: 10px; padding: 2px 0 4px; }
+.t-combo input { height: 52px; padding: 20px 14px 4px; border-radius: 12px; }
+.t-combo label { left: 14px; top: 6px; }
+.t-opts { margin-top: 2px; }
+.t-days { align-items: center; gap: 12px; }
+.t-days p { font-size: 0.82rem; line-height: 1.5; }
+.t-stepper { gap: 2px; }
+.t-stepper button { width: 44px; height: 44px; }
+.t-stepper output { min-width: 50px; }
+.t-stepper output span:first-child { font-size: 1.7rem; }
+.t-card { border-radius: 20px; }
+.v-empty, .v-loading, .v-error { min-height: 220px; gap: 12px; padding: 26px 20px; }
+.v-empty svg { width: 150px; }
+.v-empty h3, .v-error h3 { font-size: 1.6rem; }
+.t-body { padding: 0 18px 20px; }
+.t-facts { padding-bottom: 12px; }
+.t-facts strong { font-size: 1.45rem; }
+.t-rows { margin-top: 8px; }
+.t-rows th, .t-rows td { padding: 8px 0; font-size: 0.86rem; line-height: 1.5; }
+.t-total strong { font-size: 2.1rem; }
+.t-total:not(:only-child) strong { font-size: 1.75rem; }
+.t-sum { padding-top: 12px; }
+.t-fine { margin: 10px 0 14px; }
+.t-links { margin-top: 4px; }
+
+/* Tours, gallery, steps */
+.tour-head { grid-template-columns: 28px 1fr 36px; gap: 10px; padding: 14px 2px; }
+.tour-name { font-size: 1.45rem; }
+.tour-plus { width: 36px; height: 36px; }
+.tour-body > div { padding-left: 40px; }
+.tour-cta { margin: 10px 0 18px; }
+.fleet-hint { margin-top: 10px; }
+.gallery { height: calc(190px * 4 / 3 + 56px); }
+.g-card { top: 12px; width: 190px; border-radius: 18px; }
+.steps { gap: 20px; }
+.step { display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; padding: 0; }
+.step-no { grid-row: 1 / span 2; width: 44px; height: 44px; font-size: 1.15rem; margin: 0; }
+.step h3 { font-size: 1.4rem; }
+.step p { margin-top: 3px; max-width: none; }
+
+/* Reviews, contact, footer */
+.rc-btn { width: 46px; height: 46px; }
+.review-stage { padding: 28px 20px 30px; border-radius: 20px; }
+.review p { font-size: 1.35rem; line-height: 1.35; }
+.review footer { margin-top: 18px; gap: 10px; }
+.review-tags { margin-top: 18px; gap: 8px; }
+.review-tags span { padding: 6px 13px; }
+.contact-grid { gap: 28px; }
+.contact-list { margin-top: 18px; gap: 2px; }
+.c-item { gap: 14px; padding: 9px 4px; }
+.c-ico { width: 44px; height: 44px; }
+.booking { padding: 20px 16px; border-radius: 20px; }
+.booking-tabs { margin-bottom: 18px; }
+.b-tab { letter-spacing: 0.08em; }
+.field { margin-bottom: 10px; }
+.map-wrap { margin-top: 34px; }
+.map-wrap iframe { height: 230px; border-radius: 18px; }
+.footer { padding-top: 44px; }
+.footer-top { gap: 20px; padding-bottom: 28px; }
+.footer-logo { width: 190px; }
+.footer-big { font-size: 2.2rem; }
+.footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; padding: 28px 0; }
+.footer-cols h4 { margin-bottom: 6px; }
+.footer-cols p { font-size: 0.82rem; overflow-wrap: anywhere; }
+.reviews .review-controls { margin-top: 8px; }
+
+/* Very small phones */
+@media (max-width: 350px) {
+  .service-inner { padding: 14px 12px; }
+  .service-inner .link-arrow svg { display: none; }
+  .t-facts strong { font-size: 1.25rem; }
+  .b-tab { letter-spacing: 0.02em; }
+}
