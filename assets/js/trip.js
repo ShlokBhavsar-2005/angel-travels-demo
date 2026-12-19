@@ -40,7 +40,7 @@
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261219m';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261219n';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -58,6 +58,7 @@
   let roundTrip = true;
   let days = 1;
   let daysTouched = false;
+  const city = Array(30).fill(0); // approximate km driven inside the city, per day
   let trip = null;      // the last calculated route
   let runId = 0;        // ignores answers that arrive after the trip has changed
 
@@ -438,9 +439,40 @@
   }
   $('#tripRetry').addEventListener('click', calculate);
 
+  const cityKm = () => city.slice(0, days).reduce((a, n) => a + n, 0);
+
+  // One small box per day. Rebuilt only when the number of days changes, so typing is never interrupted.
+  const cityBox = $('#tripCityDays');
+  function renderCity() {
+    if (cityBox.children.length !== days) {
+      cityBox.innerHTML = Array.from({ length: days }, (_, i) => `<label><span>Day ${i + 1}</span><input type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="0" data-day="${i}" aria-label="City km on day ${i + 1}" /></label>`).join('');
+    }
+    $$('input', cityBox).forEach((el, i) => { if (el !== document.activeElement) el.value = city[i] || ''; });
+    const sum = cityKm();
+    $('#tripCityTotal').textContent = sum ? `+${num(sum)} km` : 'Add';
+    $('#tripCity').classList.toggle('has-km', sum > 0);
+    $$('[data-city]').forEach((b) => b.setAttribute('aria-pressed', String(sum > 0 && city.slice(0, days).every((n) => n === +b.dataset.city))));
+  }
+  cityBox.addEventListener('input', (e) => {
+    const el = e.target;
+    el.value = el.value.replace(/\D/g, '');
+    city[+el.dataset.day] = Math.min(500, +el.value || 0);
+    render();
+  });
+  cityBox.addEventListener('focusin', (e) => e.target.select());
+  cityBox.addEventListener('focusout', (e) => { e.target.value = city[+e.target.dataset.day] || ''; });
+  cityBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const next = cityBox.querySelector(`[data-day="${+e.target.dataset.day + 1}"]`);
+    if (next) next.focus(); else e.target.blur();
+  });
+  $$('[data-city]').forEach((b) => b.addEventListener('click', () => { city.fill(+b.dataset.city); render(); }));
+
   function price(v) {
     const veh = PRICING.vehicles[v];
-    const km = Math.round(trip.km);
+    const local = cityKm();
+    const km = Math.round(trip.km) + local;
     const minKm = PRICING.minKmPerDay * days;
     const billKm = Math.max(km, minKm);
     const taxes = [];
@@ -457,7 +489,7 @@
     const driver = days * PRICING.driverPerDay;
     const toll = trip.tolls.reduce((a, t) => a + t.fee, 0);
     const tax = taxes.reduce((a, t) => a + t.amount, 0);
-    return { name: veh.name, perKm: veh.perKm, km, minKm, billKm, fare, driver, toll, tax, taxes, unknown, total: fare + driver + toll + tax };
+    return { name: veh.name, perKm: veh.perKm, local, km, minKm, billKm, fare, driver, toll, tax, taxes, unknown, total: fare + driver + toll + tax };
   }
 
   /* ───────── Result card ───────── */
@@ -481,6 +513,7 @@
     $('#tripDaysWord').textContent = days === 1 ? 'day' : 'days';
     $('#tripLess').disabled = days <= 1;
     $('#tripMore').disabled = days >= 30;
+    renderCity();
     if (!trip) return;
     const both = vehicle === 'both';
     const list = (both ? ['sleeper', 'seater'] : [vehicle]).map(price);
@@ -489,13 +522,14 @@
     const unpaid = [...new Set(trip.tolls.filter((t) => !t.fee).map((t) => t.name))];
     const perDay = trip.hours / days;
 
-    $('#tripKm').textContent = num(trip.km);
+    $('#tripKm').textContent = num(p.km);
     $('#tripHours').textContent = '~' + Math.max(1, Math.round(trip.hours));
     $('#tripTollCount').textContent = paid.length;
-    $('#tripLegs').innerHTML = trip.legs.map((l, i) => `<li><span>${esc(trip.places[i].name)} → ${esc(trip.places[i + 1].name)}</span><span>${num(l)} km</span></li>`).join('');
+    $('#tripLegs').innerHTML = trip.legs.map((l, i) => `<li><span>${esc(trip.places[i].name)} → ${esc(trip.places[i + 1].name)}</span><span>${num(l)} km</span></li>`).join('')
+      + city.slice(0, days).map((n, i) => (n ? `<li><span>City roaming, day ${i + 1}</span><span>~${num(n)} km</span></li>` : '')).join('');
 
     $('#tripKmNote').textContent = p.billKm > p.km
-      ? `Your route is ${num(p.km)} km. The ${PRICING.minKmPerDay} km a day minimum applies, so ${num(p.billKm)} km is charged.`
+      ? `Your ${p.local ? 'route and city driving come to about' : 'route is'} ${num(p.km)} km. The ${PRICING.minKmPerDay} km a day minimum applies, so ${num(p.billKm)} km is charged.`
       : `${num(p.km)} km is above the ${num(p.minKm)} km minimum for ${days} ${days === 1 ? 'day' : 'days'}, so you pay for the actual distance.`;
     const tight = $('#tripTight');
     tight.hidden = perDay <= 10;
@@ -515,7 +549,7 @@
     const diff = $('#tripDiff');
     diff.hidden = !both;
     if (both) diff.textContent = `The seater costs ${rs(list[0].total - list[1].total)} less on this trip.`;
-    $('#tripSay').textContent = `Approximate total: ${list.map((x) => `${x.name} ${rs(x.total)}`).join(', ')} for ${num(trip.km)} km and ${days} ${days === 1 ? 'day' : 'days'}.`;
+    $('#tripSay').textContent = `Approximate total: ${list.map((x) => `${x.name} ${rs(x.total)}`).join(', ')} for ${num(p.km)} km and ${days} ${days === 1 ? 'day' : 'days'}.`;
 
     const det = $('#tripTolls');
     det.hidden = !trip.tolls.length;
@@ -532,6 +566,7 @@
       'Hello Angel Travels! I used the trip calculator on your website and would like an exact quote.',
       `Route: ${route}`,
       `Distance: about ${num(trip.km)} km (${num(p.billKm)} km charged)`,
+      ...(p.local ? [`City roaming: about ${num(p.local)} km (${city.slice(0, days).map((n, i) => (n ? `day ${i + 1}: ${n}` : '')).filter(Boolean).join(', ')})`] : []),
       `Days: ${days}`,
       '',
       ...list.map((x) => `*${x.name}: approx. ${rs(x.total)}*\nFare ${rs(x.fare)} + driver ${rs(x.driver)} + toll ~${rs(x.toll)} + border tax ~${rs(x.tax)}`),
@@ -603,6 +638,7 @@
       $('#tripRound').checked = true;
       days = 1;
       daysTouched = false;
+      city.fill(0);
       renderStops();
       invalidate();
       render();
