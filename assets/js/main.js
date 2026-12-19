@@ -74,25 +74,27 @@
     const OUT = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
     const SOFT = 'cubic-bezier(0.25, 1, 0.5, 1)';
     const IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
-    const running = new Set();
     const timers = new Set();
     let skipping = false, done = false;
 
     const sleep = (ms) => new Promise((r) => { const id = setTimeout(() => { timers.delete(id); r(); }, ms); timers.add(id); });
     const run = (el, frames, opts) => {
       const a = el.animate(frames, { fill: 'both', ...opts });
-      running.add(a);
       const { delay = 0, duration = 0 } = opts;
-      return Promise.race([a.finished, sleep(delay + duration + 300)]).finally(() => running.delete(a));
+      return Promise.race([a.finished, sleep(delay + duration + 300)]);
     };
 
     setPhase('playing');
+    if (!location.hash) window.scrollTo(0, 0);
 
     const finish = () => {
       if (done) return;
       done = true;
       setPhase(null);
       overlay.remove();
+      // From here on the browser may remember the scroll position again, for tabs it brings back.
+      const remember = () => { if ('scrollRestoration' in history) history.scrollRestoration = 'auto'; };
+      if (document.readyState === 'complete') remember(); else window.addEventListener('load', () => setTimeout(remember, 0), { once: true });
       events.forEach((t) => window.removeEventListener(t, skip));
     };
 
@@ -105,20 +107,13 @@
       return run(lockup, [{ transform: 'none' }, { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${s})` }], { duration, easing: SOFT });
     }
 
+    // Skipping just fades the intro away where it is. The logo must not move: the visitor may be scrolling.
     function skip() {
       if (skipping || done) return;
       skipping = true;
-      running.forEach((a) => { try { a.finish(); } catch { a.cancel(); } });
       markReady();
-      setPhase('landing');
-      Promise.all([
-        run(tagline, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }),
-        run(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: SOFT }),
-        flyToHeader(500),
-      ]).then(() => {
-        setPhase('handoff');
-        return run(overlay, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'linear' });
-      }).then(finish);
+      setPhase('handoff');
+      run(overlay, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'linear' }).then(finish);
     }
 
     const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
