@@ -135,8 +135,8 @@
 
 /* Lighter scrolling: no live blur, and no list that scrolls inside the page */
 .site-header { transition: background 0.5s, transform 0.5s var(--ease-out); }
-.site-header::before { background: rgba(255, 255, 255, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.float-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.site-header::before { background: rgba(var(--glass), 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.float-card { background: rgba(var(--glass), 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .g-card::after, .lightbox { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .review p .rw { filter: none; }
 .t-more ol { max-height: none; overflow: visible; padding-right: 0; }

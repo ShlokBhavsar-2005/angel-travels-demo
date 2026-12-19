@@ -174,6 +174,42 @@
     })().catch(() => { markReady(); finish(); });
   }
 
+  /* ───────────────────────── Light / dark theme ───────────────────────── */
+  {
+    const sw = $('#themeSwitch');
+    const meta = $('meta[name="theme-color"]');
+    const isDark = () => root.dataset.theme === 'dark';
+    const sync = () => {
+      sw.setAttribute('aria-checked', String(isDark()));
+      // The browser bar stays white while the intro is playing.
+      meta.content = isDark() && !root.hasAttribute('data-intro') ? '#0f1114' : '#ffffff';
+    };
+    const flip = () => {
+      if (isDark()) delete root.dataset.theme; else root.dataset.theme = 'dark';
+      try { localStorage.setItem('angel-theme', isDark() ? 'dark' : 'light'); } catch { /* private mode */ }
+      sync();
+    };
+    let busy = false;
+    sw.addEventListener('click', () => {
+      if (busy) return;
+      root.classList.add('theme-flip');
+      const done = () => { busy = false; root.classList.remove('theme-flip'); };
+      if (reduced || !document.startViewTransition) { flip(); setTimeout(done, 60); return; }
+      busy = true;
+      const r = sw.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const vt = document.startViewTransition(flip);
+      vt.ready.then(() => root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+        { duration: 750, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' }
+      )).catch(() => {});
+      vt.finished.then(done, done);
+    });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-intro'] });
+    sync();
+  }
+
   /* ───────────────────────── Header ───────────────────────── */
   const header = $('#header');
   const menuToggle = $('#menuToggle');

@@ -1,7 +1,8 @@
 {
-  // To publish:  bash deploy.sh
+  // To publish by hand:  npx wrangler@4 deploy
   "name": "angel-travels",
   "compatibility_date": "2026-12-16",
   "workers_dev": true,
+  "build": { "command": "node build.mjs" },
   "assets": { "directory": "./dist" }
 }
