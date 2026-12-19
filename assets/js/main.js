@@ -181,6 +181,7 @@
     const isDark = () => root.dataset.theme === 'dark';
     const sync = () => {
       sw.setAttribute('aria-checked', String(isDark()));
+      sw.title = isDark() ? 'Switch to light theme' : 'Switch to dark theme';
       // The browser bar stays white while the intro is playing.
       meta.content = isDark() && !root.hasAttribute('data-intro') ? '#0f1114' : '#ffffff';
     };
