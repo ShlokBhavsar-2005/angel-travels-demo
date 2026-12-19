@@ -40,7 +40,7 @@
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261219h';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261219i';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -382,7 +382,13 @@
   const setView = (v) => { out.dataset.view = v; };
   let debounce;
 
+  // An example stays highlighted only while the stops still match it.
+  function markExample() {
+    const now = stops.map((s) => (s ? s.name : '')).join('|');
+    $$('[data-trip]').forEach((b) => b.setAttribute('aria-pressed', String(roundTrip && b.dataset.trip === now)));
+  }
   function invalidate() {
+    markExample();
     runId++;
     clearTimeout(debounce);
     trip = null;
@@ -590,6 +596,18 @@
   $('#tripLess').addEventListener('click', () => setDays(days - 1));
   $('#tripMore').addEventListener('click', () => setDays(days + 1));
   $$('[data-trip]').forEach((b) => b.addEventListener('click', async () => {
+    // Tapping the selected example again clears the whole trip.
+    if (b.getAttribute('aria-pressed') === 'true') {
+      stops = [{ ...AHMEDABAD }, null];
+      roundTrip = true;
+      $('#tripRound').checked = true;
+      days = 1;
+      daysTouched = false;
+      renderStops();
+      invalidate();
+      render();
+      return;
+    }
     try { await loadData(); } catch { fail('The calculator could not load. Check your connection and try again.', false); return; }
     const pick = b.dataset.trip.split('|').map((n) => {
       const p = window.TRIP_DATA.places.find((x) => x[0] === n);

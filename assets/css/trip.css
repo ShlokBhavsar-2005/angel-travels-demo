@@ -26,7 +26,10 @@
 /* Step 2 — stops */
 .t-tries { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .t-tries button { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 0.76rem; line-height: 1.4; text-align: left; transition: background 0.3s, color 0.3s, border-color 0.3s; }
+.t-tries button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.t-tries button[aria-pressed='true']::after { content: '×'; margin-left: 8px; font-size: 1.1em; }
 .t-tries button:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+@media (hover: none) { .t-tries button:not([aria-pressed='true']):hover { background: none; border-color: var(--line-2); color: inherit; } }
 .t-stops { position: relative; }
 .t-stop, .t-end { position: relative; display: flex; align-items: center; gap: 14px; padding-bottom: 12px; }
 .t-stop::before { content: ''; position: absolute; left: 15px; top: 50%; height: 100%; border-left: 1.5px dashed var(--line-2); }
