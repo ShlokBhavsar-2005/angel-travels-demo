@@ -155,6 +155,10 @@
 .t-more[open] summary::after { transform: rotate(45deg); }
 .t-more li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 0.84rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .t-more li span:last-child { white-space: nowrap; color: var(--ink); }
+.t-more li b { font-weight: 600; color: var(--ink); margin-right: 4px; }
+.t-more li small { display: block; font-size: 0.76rem; }
+.t-more .t-sum { margin-top: 6px; padding: 9px 0 12px; border-top: 1px solid var(--line); }
+.t-more .t-sum span { font-weight: 600; color: var(--ink); }
 .t-more ol { max-height: 260px; overflow-y: auto; padding-right: 8px; }
 .t-more .t-note { padding: 8px 0 14px; }
 .t-more ol + .t-note[hidden] + * { margin-top: 0; }

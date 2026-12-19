@@ -40,7 +40,7 @@
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261219n';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261219o';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -469,12 +469,70 @@
   });
   $$('[data-city]').forEach((b) => b.addEventListener('click', () => { city.fill(+b.dataset.city); render(); }));
 
+  // Which part of the route is driven on which day. The minimum is charged on every day separately,
+  // so the days matter: out 360 km, a day in town, back 360 km is 360 + 300 + 360.
+  const LONG_DRIVE = 700; // km; a longer drive is shared over two or more days when there are days to spare
+  function planDays() {
+    let sum = 0, before = 0;
+    const legs = trip.legs.map((l, i) => {
+      sum += l;
+      const km = Math.round(sum) - before; // rounded so the days always add up to the route
+      before += km;
+      return { km, from: trip.places[i].name, to: trip.places[i + 1].name };
+    });
+    const n = legs.length;
+    const through = (a, b) => [legs[a].from, ...legs.slice(a, b).map((l) => l.to)].join(' → ');
+    const total = (a, b) => legs.slice(a, b).reduce((s, l) => s + l.km, 0);
+
+    if (n >= days) {
+      // As many drives as days, or more: join neighbours so that the longest day is as short as possible.
+      const best = Array.from({ length: days + 1 }, () => Array(n + 1).fill(null));
+      best[0][0] = { max: 0, cut: 0 };
+      for (let d = 1; d <= days; d++) {
+        for (let e = d; e <= n; e++) {
+          for (let s = d - 1; s < e; s++) {
+            if (!best[d - 1][s]) continue;
+            const max = Math.max(best[d - 1][s].max, total(s, e));
+            if (!best[d][e] || max < best[d][e].max) best[d][e] = { max, cut: s };
+          }
+        }
+      }
+      const out = [];
+      for (let d = days, e = n; d > 0; d--) {
+        const s = best[d][e].cut;
+        out.unshift({ what: through(s, e), km: total(s, e) });
+        e = s;
+      }
+      return out;
+    }
+
+    // Days to spare: share out very long drives first, then stay at the stops.
+    let spare = days - n;
+    const parts = legs.map(() => 1);
+    while (spare > 0) {
+      let long = -1;
+      legs.forEach((l, i) => { if (l.km / parts[i] > LONG_DRIVE && (long < 0 || l.km / parts[i] > legs[long].km / parts[long])) long = i; });
+      if (long < 0) break;
+      parts[long]++;
+      spare--;
+    }
+    const places = roundTrip && n > 1 ? n - 1 : n;
+    const stay = legs.map((_, i) => (i < places ? Math.floor(spare / places) + (i < spare % places ? 1 : 0) : 0));
+    return legs.flatMap((l, i) => [
+      ...Array.from({ length: parts[i] }, (_, k) => ({
+        what: `${l.from} → ${l.to}${parts[i] > 1 ? `, part ${k + 1}` : ''}`,
+        km: Math.round((l.km * (k + 1)) / parts[i]) - Math.round((l.km * k) / parts[i]),
+      })),
+      ...Array.from({ length: stay[i] }, () => ({ what: `Stay in ${l.to}`, km: 0 })),
+    ]);
+  }
+
   function price(v) {
     const veh = PRICING.vehicles[v];
     const local = cityKm();
     const km = Math.round(trip.km) + local;
-    const minKm = PRICING.minKmPerDay * days;
-    const billKm = Math.max(km, minKm);
+    const plan = planDays().map((d, i) => ({ ...d, city: city[i], bill: Math.max(PRICING.minKmPerDay, d.km + city[i]) }));
+    const billKm = plan.reduce((a, d) => a + d.bill, 0);
     const taxes = [];
     const unknown = [];
     Object.entries(trip.states).forEach(([s, skm]) => {
@@ -489,7 +547,7 @@
     const driver = days * PRICING.driverPerDay;
     const toll = trip.tolls.reduce((a, t) => a + t.fee, 0);
     const tax = taxes.reduce((a, t) => a + t.amount, 0);
-    return { name: veh.name, perKm: veh.perKm, local, km, minKm, billKm, fare, driver, toll, tax, taxes, unknown, total: fare + driver + toll + tax };
+    return { name: veh.name, perKm: veh.perKm, local, km, plan, billKm, fare, driver, toll, tax, taxes, unknown, total: fare + driver + toll + tax };
   }
 
   /* ───────── Result card ───────── */
@@ -525,12 +583,15 @@
     $('#tripKm').textContent = num(p.km);
     $('#tripHours').textContent = '~' + Math.max(1, Math.round(trip.hours));
     $('#tripTollCount').textContent = paid.length;
-    $('#tripLegs').innerHTML = trip.legs.map((l, i) => `<li><span>${esc(trip.places[i].name)} → ${esc(trip.places[i + 1].name)}</span><span>${num(l)} km</span></li>`).join('')
-      + city.slice(0, days).map((n, i) => (n ? `<li><span>City roaming, day ${i + 1}</span><span>~${num(n)} km</span></li>` : '')).join('');
+    $('#tripLegs').innerHTML = p.plan.map((d, i) => {
+      const real = d.km + d.city;
+      const bits = [d.km && d.city ? `${num(d.km)} km + ${num(d.city)} km city` : d.city ? `${num(d.city)} km city` : d.km && d.bill > real ? `${num(d.km)} km` : '', d.bill > real ? 'minimum charged' : ''].filter(Boolean).join(', ');
+      return `<li><span><b>Day ${i + 1}</b> ${esc(d.what)}${bits ? `<small>${bits}</small>` : ''}</span><span>${num(d.bill)} km</span></li>`;
+    }).join('') + `<li class="t-sum"><span>Total charged</span><span>${num(p.billKm)} km</span></li>`;
 
     $('#tripKmNote').textContent = p.billKm > p.km
-      ? `Your ${p.local ? 'route and city driving come to about' : 'route is'} ${num(p.km)} km. The ${PRICING.minKmPerDay} km a day minimum applies, so ${num(p.billKm)} km is charged.`
-      : `${num(p.km)} km is above the ${num(p.minKm)} km minimum for ${days} ${days === 1 ? 'day' : 'days'}, so you pay for the actual distance.`;
+      ? `You travel about ${num(p.km)} km. Each day is charged for at least ${PRICING.minKmPerDay} km, so ${num(p.billKm)} km is charged.`
+      : `Every day is above the ${PRICING.minKmPerDay} km minimum, so you pay for the actual distance.`;
     const tight = $('#tripTight');
     tight.hidden = perDay <= 10;
     tight.textContent = `That is about ${Math.round(perDay)} hours of driving a day. Adding a day makes the trip more comfortable.`;
@@ -568,6 +629,7 @@
       `Distance: about ${num(trip.km)} km (${num(p.billKm)} km charged)`,
       ...(p.local ? [`City roaming: about ${num(p.local)} km (${city.slice(0, days).map((n, i) => (n ? `day ${i + 1}: ${n}` : '')).filter(Boolean).join(', ')})`] : []),
       `Days: ${days}`,
+      ...p.plan.map((d, i) => `Day ${i + 1}: ${d.what}, ${num(d.bill)} km charged`),
       '',
       ...list.map((x) => `*${x.name}: approx. ${rs(x.total)}*\nFare ${rs(x.fare)} + driver ${rs(x.driver)} + toll ~${rs(x.toll)} + border tax ~${rs(x.tax)}`),
       '',
