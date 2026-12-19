@@ -1,2 +1,4 @@
 .claude/
 assets/img/urbania-poster.jpg
+.wrangler/
+dist/
