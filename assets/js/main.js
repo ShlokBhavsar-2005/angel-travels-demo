@@ -213,7 +213,7 @@
   });
 
   const navLinks = $$('.nav-link');
-  const trackedSections = ['about', 'services', 'fleet', 'reviews', 'contact'].map((id) => document.getElementById(id));
+  const trackedSections = ['about', 'services', 'trip', 'fleet', 'reviews', 'contact'].map((id) => document.getElementById(id));
   function updateActive() {
     const mark = window.innerHeight * 0.4;
     let active = null;
