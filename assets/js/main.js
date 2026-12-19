@@ -262,7 +262,6 @@
   const progressBar = $('.scroll-progress');
   const toTop = $('#toTop');
   let lastY = window.scrollY;
-  let scrollVel = 0;
 
   let scrollQueued = false;
   function onScroll() {
@@ -283,7 +282,6 @@
       if (y > 400 && y > lastY + 4) header.classList.add('is-hidden');
       else if (y < lastY - 4 || y < 400) header.classList.remove('is-hidden');
     }
-    scrollVel = y - lastY;
     lastY = y;
     if (navLinks[0].offsetParent) updateActive();
     if (roadEl && roadEl.offsetParent) updateRoad();
@@ -368,10 +366,10 @@
   }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
   $$('.reveal, .split-reveal, .img-reveal').forEach((el) => io.observe(el));
 
-  /* ───────────────────────── Marquee — reacts to scroll speed and direction ───────────────────────── */
+  /* ───────────────────────── Marquee — steady speed, independent of scrolling ───────────────────────── */
   {
     const track = $('.marquee-track');
-    let x = 0, dir = 1, skew = 0, hovering = false, onScreen = true;
+    let x = 0, hovering = false, onScreen = true;
     let half = track.scrollWidth / 2;
     const measure = () => { half = track.scrollWidth / 2; };
     window.addEventListener('resize', measure);
@@ -382,14 +380,9 @@
     track.addEventListener('mouseleave', () => (hovering = false));
     (function loop() {
       if (!reduced && onScreen) {
-        if (Math.abs(scrollVel) > 1) dir = scrollVel > 0 ? 1 : -1;
-        const speed = (hovering ? 0.25 : 0.9) + Math.min(Math.abs(scrollVel) * 0.35, 18);
-        x -= speed * dir;
+        x -= hovering ? 0.375 : 1.35;
         if (x <= -half) x += half;
-        if (x > 0) x -= half;
-        skew = lerp(skew, clamp(-scrollVel * 0.25, -8, 8), 0.1);
-        track.style.transform = `translate3d(${x}px,0,0) skewX(${skew}deg)`;
-        scrollVel *= 0.9;
+        track.style.transform = `translate3d(${x}px,0,0)`;
       }
       requestAnimationFrame(loop);
     })();
@@ -502,7 +495,7 @@
     layout();
     (function loop() {
       if (visible) {
-        if (!dragging && !reduced) target -= hover ? 0.15 : 0.55;
+        if (!dragging && !reduced) target -= hover ? 0.225 : 0.825;
         x = lerp(x, target, dragging ? 0.25 : 0.075);
         layout();
       }
