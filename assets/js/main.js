@@ -227,7 +227,13 @@
   let lastY = window.scrollY;
   let scrollVel = 0;
 
+  let scrollQueued = false;
   function onScroll() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => { scrollQueued = false; updateScroll(); });
+  }
+  function updateScroll() {
     const y = window.scrollY;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     const p = max > 0 ? y / max : 0;
@@ -236,14 +242,14 @@
     toTop.classList.toggle('is-visible', y > window.innerHeight * 0.8);
 
     header.classList.toggle('is-scrolled', y > 40);
-    if (!menuOpen) {
+    if (!menuOpen && !root.hasAttribute('data-intro')) {
       if (y > 400 && y > lastY + 4) header.classList.add('is-hidden');
       else if (y < lastY - 4 || y < 400) header.classList.remove('is-hidden');
     }
     scrollVel = y - lastY;
     lastY = y;
-    updateActive();
-    updateRoad();
+    if (navLinks[0].offsetParent) updateActive();
+    if (roadEl && roadEl.offsetParent) updateRoad();
   }
   window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -328,15 +334,20 @@
   /* ───────────────────────── Marquee — reacts to scroll speed and direction ───────────────────────── */
   {
     const track = $('.marquee-track');
-    let x = 0, dir = 1, skew = 0, hovering = false;
+    let x = 0, dir = 1, skew = 0, hovering = false, onScreen = true;
+    let half = track.scrollWidth / 2;
+    const measure = () => { half = track.scrollWidth / 2; };
+    window.addEventListener('resize', measure);
+    if (document.fonts) document.fonts.ready.then(measure);
+    setTimeout(measure, 3000);
+    new IntersectionObserver((es) => (onScreen = es[es.length - 1].isIntersecting)).observe(track.parentElement);
     track.addEventListener('mouseenter', () => (hovering = true));
     track.addEventListener('mouseleave', () => (hovering = false));
     (function loop() {
-      if (!reduced) {
+      if (!reduced && onScreen) {
         if (Math.abs(scrollVel) > 1) dir = scrollVel > 0 ? 1 : -1;
         const speed = (hovering ? 0.25 : 0.9) + Math.min(Math.abs(scrollVel) * 0.35, 18);
         x -= speed * dir;
-        const half = track.scrollWidth / 2;
         if (x <= -half) x += half;
         if (x > 0) x -= half;
         skew = lerp(skew, clamp(-scrollVel * 0.25, -8, 8), 0.1);
@@ -402,7 +413,7 @@
     return c.parentNode.appendChild(copy);
   })];
   {
-    let x = 0, target = 0, dragging = false, startX = 0, startT = 0, moved = 0, lastPX = 0, vel = 0, hover = false, visible = false;
+    let x = 0, target = 0, dragging = false, startX = 0, startY = 0, startT = 0, moved = 0, lastPX = 0, vel = 0, hover = false, visible = false;
     let cardW = 300, spacing = 340, total = spacing * rail.length;
     const measure = () => {
       cardW = cards[0].offsetWidth;
@@ -424,14 +435,14 @@
     gallery.addEventListener('mouseenter', () => (hover = true));
     gallery.addEventListener('mouseleave', () => (hover = false));
     gallery.addEventListener('pointerdown', (e) => {
-      dragging = true; moved = 0; startX = lastPX = e.clientX; startT = target; vel = 0;
+      dragging = true; moved = 0; startX = lastPX = e.clientX; startY = e.clientY; startT = target; vel = 0;
       gallery.classList.add('is-dragging');
       gallery.setPointerCapture(e.pointerId);
     });
     gallery.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - startX;
-      moved = Math.max(moved, Math.abs(dx));
+      moved = Math.max(moved, Math.abs(dx), Math.abs(e.clientY - startY));
       vel = e.clientX - lastPX; lastPX = e.clientX;
       target = startT + dx * 1.15;
     });
@@ -440,7 +451,8 @@
       dragging = false;
       gallery.classList.remove('is-dragging');
       target += vel * 14;
-      if (moved < 6) {
+      // pointercancel means the browser took the touch over to scroll the page, so it is never a tap.
+      if (e.type === 'pointerup' && moved < 6) {
         // A tap, not a drag: open the photo under the pointer.
         const hit = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList && el.classList.contains('g-card'));
         if (hit) openLightbox(rail.indexOf(hit) % cards.length);
@@ -569,6 +581,9 @@
   const mapWrap = $('.map-wrap');
   $('.map-veil', mapWrap).addEventListener('click', () => mapWrap.classList.add('is-live'));
   mapWrap.addEventListener('mouseleave', () => mapWrap.classList.remove('is-live'));
+  // On touch screens, hand scrolling back to the page once the visitor leaves the map.
+  document.addEventListener('touchstart', (e) => { if (!mapWrap.contains(e.target)) mapWrap.classList.remove('is-live'); }, { passive: true });
+  new IntersectionObserver((es) => { if (!es[es.length - 1].isIntersecting) mapWrap.classList.remove('is-live'); }).observe(mapWrap);
 
   /* ───────────────────────── Booking form ───────────────────────── */
   const form = $('#bookingForm');

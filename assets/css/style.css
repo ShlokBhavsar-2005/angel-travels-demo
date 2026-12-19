@@ -61,7 +61,8 @@ h1, h2, h3, h4, p, figure, blockquote { margin: 0; }
 
 .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
 
-html[data-intro] body { overflow: hidden; }
+/* Touch screens are never locked: the first swipe both skips the intro and scrolls. */
+@media (hover: hover) and (pointer: fine) { html[data-intro] body { overflow: hidden; } }
 
 /* ==========================================================================
    Logo lockup — shared by the intro and the header, so one can fly onto the other
