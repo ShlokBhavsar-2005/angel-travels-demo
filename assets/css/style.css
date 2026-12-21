@@ -45,7 +45,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; scroll-behavior: auto; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; background: var(--bg); scroll-behavior: auto; }
 body {
   margin: 0;
   background: var(--bg);
@@ -492,6 +492,7 @@ html.ready .desktop-nav li:nth-child(5) { animation-delay: 0.83s; }
    ========================================================================== */
 .hero {
   position: relative;
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   align-items: center;
@@ -530,7 +531,7 @@ html.ready .hero-title .hero-in { animation-name: hero-word; }
 @keyframes hero-rise { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
 @keyframes hero-word { from { transform: translateY(110%); } to { transform: none; } }
 
-.hero-visual { position: relative; aspect-ratio: 4 / 5; max-height: 76svh; justify-self: center; width: 100%; max-width: 500px; }
+.hero-visual { position: relative; aspect-ratio: 4 / 5; max-height: 76vh; max-height: 76svh; justify-self: center; width: 100%; max-width: 500px; }
 .hero-arch {
   position: absolute;
   inset: 0;
@@ -771,7 +772,7 @@ html.ready .scroll-cue { animation: fade-in 1s ease 2s forwards; }
 .fleet { padding: clamp(80px, 10vw, 130px) 0 clamp(60px, 8vw, 100px); background: var(--bg-2); overflow: hidden; }
 .fleet .section-head { margin-bottom: 30px; }
 .fleet-hint { margin-top: 18px; font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3); }
-.gallery { position: relative; height: calc(clamp(220px, 24vw, 320px) * 4 / 3 + 90px); cursor: grab; touch-action: pan-y; user-select: none; }
+.gallery { position: relative; height: calc(clamp(220px, 24vw, 320px) * 4 / 3 + 90px); cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .gallery.is-dragging { cursor: grabbing; }
 .gallery-track { position: absolute; inset: 0; }
 .g-card {
@@ -786,7 +787,7 @@ html.ready .scroll-cue { animation: fade-in 1s ease 2s forwards; }
   box-shadow: var(--shadow-md);
   will-change: transform;
 }
-.g-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform 0.9s var(--ease-out); }
+.g-card img { -webkit-user-drag: none; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform 0.9s var(--ease-out); }
 .g-card::after {
   content: attr(data-caption);
   position: absolute;
@@ -796,6 +797,7 @@ html.ready .scroll-cue { animation: fade-in 1s ease 2s forwards; }
   padding: 10px 14px;
   border-radius: 12px;
   background: rgba(var(--glass), 0.88);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   font-size: 0.68rem;
   font-weight: 600;
@@ -956,6 +958,9 @@ a.c-item:hover, button.c-item:hover { background: var(--surface); box-shadow: va
   appearance: none;
 }
 .field textarea { resize: vertical; min-height: 96px; }
+/* Safari: an empty date box collapses and centres its text without these. */
+.field input[type='date'] { min-width: 0; min-height: 54px; text-align: left; }
+.field input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 .field select { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 22px) 58%, calc(100% - 17px) 58%; background-size: 5px 5px; background-repeat: no-repeat; }
 .field span { position: absolute; left: 17px; top: 17px; font-size: 0.88rem; color: var(--ink-3); pointer-events: none; transform-origin: left top; transition: transform 0.35s var(--ease-out), color 0.3s; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(253, 114, 3, 0.14); }
@@ -1123,6 +1128,10 @@ html.ready .wa-float:hover { transform: scale(1.08); transition-delay: 0s; }
 @media (hover: none) and (pointer: coarse) {
   body { -webkit-user-select: none; user-select: none; }
   input, textarea, select { -webkit-user-select: text; user-select: text; }
+  /* iPhones zoom the page in when a field's text is smaller than 16px. */
+  .field input, .field textarea, .field select, .t-combo input { font-size: 16px; }
+  .mobile-menu, .lightbox { overscroll-behavior: contain; }
+  .lightbox { touch-action: pinch-zoom; }
 }
 
 /* Shown without animation if the script could not run (see the safety net in index.html) */
@@ -1133,4 +1142,12 @@ html.ready .wa-float:hover { transform: scale(1.08); transition-delay: 0s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .reveal, .hero-in, .split-reveal .sw, .hero-title .hero-in { opacity: 1 !important; transform: none !important; }
+}
+
+/* Phone held sideways: the menu fits in two columns and can scroll. */
+@media (max-height: 560px) {
+  .mobile-menu { justify-content: flex-start; padding-top: 84px; padding-bottom: 24px; overflow-y: auto; }
+  .mobile-menu ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; }
+  .mobile-menu li a { font-size: 1.7rem; }
+  .mobile-menu-foot { margin-top: 18px; }
 }

@@ -12,6 +12,17 @@
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const WA_NUMBER = '919909990520';
 
+  // Strips move by time, not by frame, so 60 Hz and 120 Hz screens show the same speed.
+  // Returns how many 1/120 s steps have passed (a long pause counts as a short one).
+  const stepper = () => {
+    let last = 0;
+    return (now) => {
+      const n = last ? Math.min(now - last, 50) * 0.12 : 0;
+      last = now;
+      return n;
+    };
+  };
+
   const markReady = () => root.classList.add('ready');
 
   /* ───────────────────────── Toast ───────────────────────── */
@@ -206,6 +217,28 @@
     sync();
   }
 
+  /* ───────────────────────── Back button ───────────────────────── */
+  // While the menu or a photo is open, going back (button or swipe) closes it instead of leaving the site.
+  let closeOnBack = null;
+  const keepScroll = (mode) => { if ('scrollRestoration' in history) history.scrollRestoration = mode; };
+  function layerOpened(close) {
+    if (closeOnBack) return;
+    closeOnBack = close;
+    keepScroll('manual'); // the page must not jump when the extra step is removed
+    history.pushState({ layer: true }, '');
+  }
+  function layerClosed() {
+    if (!closeOnBack) return;
+    closeOnBack = null;
+    history.back();
+  }
+  window.addEventListener('popstate', () => {
+    const close = closeOnBack;
+    closeOnBack = null;
+    if (close) close();
+    if (!root.hasAttribute('data-intro')) keepScroll('auto');
+  });
+
   /* ───────────────────────── Header ───────────────────────── */
   const header = $('#header');
   const menuToggle = $('#menuToggle');
@@ -213,6 +246,7 @@
   let menuOpen = false;
 
   function setMenu(open) {
+    if (open === menuOpen) return;
     menuOpen = open;
     menuToggle.setAttribute('aria-expanded', String(open));
     menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
@@ -220,6 +254,7 @@
     mobileMenu.inert = !open;
     document.body.style.overflow = open ? 'hidden' : '';
     header.classList.remove('is-hidden');
+    if (open) layerOpened(() => setMenu(false)); else layerClosed();
   }
   menuToggle.addEventListener('click', () => setMenu(!menuOpen));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
@@ -371,11 +406,16 @@
     if (document.fonts) document.fonts.ready.then(measure);
     setTimeout(measure, 3000);
     new IntersectionObserver((es) => (onScreen = es[es.length - 1].isIntersecting)).observe(track.parentElement);
-    track.addEventListener('mouseenter', () => (hovering = true));
-    track.addEventListener('mouseleave', () => (hovering = false));
-    (function loop() {
+    // Phones send a pretend hover after a tap and never end it, so only a real mouse slows things down.
+    if (finePointer) {
+      track.addEventListener('mouseenter', () => (hovering = true));
+      track.addEventListener('mouseleave', () => (hovering = false));
+    }
+    const steps = stepper();
+    (function loop(now) {
+      const n = steps(now || performance.now());
       if (!reduced && onScreen) {
-        x -= hovering ? 0.375 : 1.35;
+        x -= (hovering ? 0.375 : 1.35) * n;
         if (x <= -half) x += half;
         track.style.transform = `translate3d(${x}px,0,0)`;
       }
@@ -457,8 +497,10 @@
       });
     }
 
-    gallery.addEventListener('mouseenter', () => (hover = true));
-    gallery.addEventListener('mouseleave', () => (hover = false));
+    if (finePointer) {
+      gallery.addEventListener('mouseenter', () => (hover = true));
+      gallery.addEventListener('mouseleave', () => (hover = false));
+    }
     gallery.addEventListener('pointerdown', (e) => {
       dragging = true; moved = 0; startX = lastPX = e.clientX; startY = e.clientY; startT = target; vel = 0;
       gallery.classList.add('is-dragging');
@@ -488,10 +530,12 @@
     new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(gallery);
 
     layout();
-    (function loop() {
+    const steps = stepper();
+    (function loop(now) {
+      const n = steps(now || performance.now());
       if (visible) {
-        if (!dragging && !reduced) target -= hover ? 0.225 : 0.825;
-        x = lerp(x, target, dragging ? 0.25 : 0.075);
+        if (!dragging && !reduced) target -= (hover ? 0.225 : 0.825) * n;
+        x = lerp(x, target, 1 - Math.pow(1 - (dragging ? 0.25 : 0.075), n));
         layout();
       }
       requestAnimationFrame(loop);
@@ -520,12 +564,14 @@
     lb.classList.add('is-open');
     lb.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    layerOpened(closeLightbox);
   }
   function closeLightbox() {
     lb.classList.remove('is-open');
     lb.setAttribute('aria-hidden', 'true');
     lbImg.classList.remove('is-shown');
     document.body.style.overflow = '';
+    layerClosed();
   }
   $('.lb-close', lb).addEventListener('click', closeLightbox);
   $('.lb-prev', lb).addEventListener('click', () => showPhoto(lbIndex - 1));
@@ -583,10 +629,12 @@
       if (reduced) return;
       anim = bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 6500, easing: 'linear', fill: 'forwards' });
       anim.onfinish = () => go(i + 1);
-      if (stage.matches(':hover')) anim.pause();
+      if (finePointer && stage.matches(':hover')) anim.pause();
     }
-    stage.addEventListener('mouseenter', () => anim && anim.pause());
-    stage.addEventListener('mouseleave', () => anim && anim.play());
+    if (finePointer) {
+      stage.addEventListener('mouseenter', () => anim && anim.pause());
+      stage.addEventListener('mouseleave', () => anim && anim.play());
+    }
     $('.rc-prev').addEventListener('click', () => go(i - 1));
     $('.rc-next').addEventListener('click', () => go(i + 1));
     {
@@ -677,7 +725,8 @@
     const btn = $('.btn-send', form);
     btn.classList.add('is-sent');
     const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
-    setTimeout(() => window.open(url, '_blank', 'noopener'), 900);
+    // Opened straight from the tap: Safari blocks windows that open later.
+    window.open(url, '_blank', 'noopener');
     setTimeout(() => btn.classList.remove('is-sent'), 3800);
   });
 

@@ -40,7 +40,7 @@
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261219q';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261221a';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -236,6 +236,7 @@
     });
     // pointerdown keeps the field from losing focus before the choice registers
     list.addEventListener('pointerdown', (e) => e.preventDefault());
+    list.addEventListener('mousedown', (e) => e.preventDefault()); // Safari
     list.addEventListener('click', (e) => { const el = e.target.closest('[data-k]'); if (el) choose(items[+el.dataset.k]); });
     input.addEventListener('blur', async () => {
       close();
