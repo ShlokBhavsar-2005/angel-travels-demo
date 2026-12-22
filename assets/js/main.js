@@ -697,6 +697,12 @@
 
   $$('input', form).forEach((inp) => inp.addEventListener('input', () => inp.closest('.field').classList.remove('is-error')));
 
+  // iPhones leave an empty date box blank, so it gets a hint (see .is-empty in style.css).
+  const dateBox = $('input[type="date"]', form);
+  const markDate = () => dateBox.closest('.field').classList.toggle('is-empty', !dateBox.value);
+  ['input', 'change'].forEach((t) => dateBox.addEventListener(t, markDate));
+  markDate();
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));

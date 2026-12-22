@@ -961,6 +961,9 @@ a.c-item:hover, button.c-item:hover { background: var(--surface); box-shadow: va
 /* Safari: an empty date box collapses and centres its text without these. */
 .field input[type='date'] { min-width: 0; min-height: 54px; text-align: left; }
 .field input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+@supports (-webkit-touch-callout: none) {
+  .field.is-empty::after { content: 'Choose a date'; position: absolute; left: 17px; bottom: 11px; font-size: 16px; line-height: 1.4; color: var(--ink-3); pointer-events: none; }
+}
 .field select { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 22px) 58%, calc(100% - 17px) 58%; background-size: 5px 5px; background-repeat: no-repeat; }
 .field span { position: absolute; left: 17px; top: 17px; font-size: 0.88rem; color: var(--ink-3); pointer-events: none; transform-origin: left top; transition: transform 0.35s var(--ease-out), color 0.3s; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(253, 114, 3, 0.14); }
@@ -1151,3 +1154,6 @@ html.ready .wa-float:hover { transform: scale(1.08); transition-delay: 0s; }
   .mobile-menu li a { font-size: 1.7rem; }
   .mobile-menu-foot { margin-top: 18px; }
 }
+
+/* Photo viewer: both arrows stay above the photo on narrow screens. */
+.lb-prev, .lb-next, .lb-close { z-index: 1; }
