@@ -9,8 +9,15 @@
   /* ═════════ PRICES — change these numbers to update the calculator ═════════ */
   const PRICING = {
     vehicles: {
-      sleeper: { name: 'Urbania Sleeper', perKm: 35 },
-      seater: { name: 'Urbania Seater', perKm: 32 },
+      // perKm: null shows "Ask us" instead of a price.
+      // toll: NHAI charges a car 0.65, a mini bus 1.05 and a bus 2.20 a km, so our mini bus fees are scaled by that.
+      // border: true when the borderTax amounts below fit this vehicle.
+      innova: { name: 'Innova Crysta', seats: 7, perKm: 18, toll: 0.65 / 1.05 },
+      winger: { name: 'Tata Winger', seats: 9, perKm: null, toll: 0.65 / 1.05 },
+      sleeper: { name: 'Urbania Sleeper', seats: 9, perKm: 35, toll: 1, border: true },
+      seater: { name: 'Urbania Seater', seats: 16, perKm: 30, toll: 1, border: true },
+      bus25: { name: 'Mini Bus 25', seats: 25, perKm: 38, toll: 1 },
+      bus37: { name: 'Mini Bus 37', seats: 37, perKm: 43, toll: 2.2 / 1.05 },
     },
     minKmPerDay: 300,
     driverPerDay: 500,
@@ -40,7 +47,7 @@
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261222a';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261227a';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -54,7 +61,7 @@
   /* ───────── State ───────── */
   const AHMEDABAD = { name: 'Ahmedabad', state: 'Gujarat', lat: 23.0216, lon: 72.5797 };
   let stops = [{ ...AHMEDABAD }, null];
-  let vehicle = 'sleeper';
+  let picked = ['sleeper']; // one vehicle, or several when comparing
   let roundTrip = true;
   let days = 1;
   let daysTouched = false;
@@ -534,21 +541,22 @@
     const km = Math.round(trip.km) + local;
     const plan = planDays().map((d, i) => ({ ...d, city: city[i], bill: Math.max(PRICING.minKmPerDay, d.km + city[i]) }));
     const billKm = plan.reduce((a, d) => a + d.bill, 0);
+    const tollFee = (t) => (veh.toll === 1 ? t.fee : Math.round((t.fee * veh.toll) / 5) * 5);
     const taxes = [];
     const unknown = [];
     Object.entries(trip.states).forEach(([s, skm]) => {
       if (s === PRICING.homeState || skm < 15) return;
       const r = PRICING.borderTax[s];
-      if (!r) { unknown.push(s); return; }
+      if (!r || !veh.border) { unknown.push(s); return; }
       const inState = Math.max(1, Math.ceil((days * skm) / trip.km));
       const span = Math.max(inState, r.minDays || 1);
       taxes.push({ state: s, amount: Math.ceil(span / r.days) * r.amount });
     });
-    const fare = billKm * veh.perKm;
+    const fare = veh.perKm && billKm * veh.perKm;
     const driver = days * PRICING.driverPerDay;
-    const toll = trip.tolls.reduce((a, t) => a + t.fee, 0);
+    const toll = trip.tolls.reduce((a, t) => a + tollFee(t), 0);
     const tax = taxes.reduce((a, t) => a + t.amount, 0);
-    return { name: veh.name, perKm: veh.perKm, local, km, plan, billKm, fare, driver, toll, tax, taxes, unknown, total: fare + driver + toll + tax };
+    return { ...veh, tollFee, local, km, plan, billKm, fare, driver, toll, tax, taxes, unknown, total: fare && fare + driver + toll + tax };
   }
 
   /* ───────── Result card ───────── */
@@ -574,8 +582,12 @@
     $('#tripMore').disabled = days >= 30;
     renderCity();
     if (!trip) return;
-    const both = vehicle === 'both';
-    const list = (both ? ['sleeper', 'seater'] : [vehicle]).map(price);
+    const many = picked.length > 1;
+    const list = picked.map(price);
+    // Some vehicles have no border tax figure. Leave it out for all of them, so the comparison stays fair.
+    const noTax = many && list.some((x) => x.unknown.length);
+    if (noTax) list.forEach((x) => { if (x.total) x.total -= x.tax; });
+    list.sort((a, b) => (a.total || Infinity) - (b.total || Infinity));
     const p = list[0];
     const paid = trip.tolls.filter((t) => t.fee);
     const unpaid = [...new Set(trip.tolls.filter((t) => !t.fee).map((t) => t.name))];
@@ -598,30 +610,39 @@
     tight.textContent = `That is about ${Math.round(perDay)} hours of driving a day. Adding a day makes the trip more comfortable.`;
     $('#tripOneway').hidden = roundTrip;
 
-    const head = both ? `<tr><td></td>${list.map((x) => `<th scope="col">${x.name.replace('Urbania ', '')}</th>`).join('')}</tr>` : '';
-    const row = (label, sub, key, cls = '') => `<tr class="${cls}"><th scope="row">${label}${sub ? `<small>${sub}</small>` : ''}</th>${list.map((x) => `<td>${rs(x[key])}</td>`).join('')}</tr>`;
-    $('#tripRows').innerHTML = head
-      + row('Vehicle fare', both ? `${num(p.billKm)} km at ₹${list[0].perKm} and ₹${list[1].perKm} a km` : `${num(p.billKm)} km at ₹${p.perKm} a km`, 'fare')
-      + row('Driver allowance', `${days} ${days === 1 ? 'day' : 'days'} at ₹${PRICING.driverPerDay}`, 'driver')
-      + row('Toll tax, approx.', paid.length ? `${paid.length} toll ${paid.length === 1 ? 'charge' : 'charges'}` : 'No published toll fees on this route', 'toll')
-      + row('Border tax, approx.', p.taxes.length ? esc(p.taxes.map((t) => t.state).join(', ')) : p.unknown.length ? 'To be confirmed' : 'Not needed within Gujarat', 'tax');
+    const row = (label, sub, value) => `<tr><th scope="row">${label}<small>${sub}</small></th><td>${value}</td></tr>`;
+    const states = [...new Set(list.flatMap((x) => [...x.taxes.map((t) => t.state), ...x.unknown]))];
+    const priced = list.filter((x) => x.total);
+    $('#tripRows').innerHTML = many
+      ? list.map((x) => `<tr class="t-cmp"><th scope="row">${x.name}<small>${x.seats} seats${x.fare ? `. Fare ${rs(x.fare)}, driver ${rs(x.driver)}, toll ~${rs(x.toll)}${x.tax && !noTax ? `, border tax ~${rs(x.tax)}` : ''}` : ''}</small></th><td>${x.total ? `${rs(x.total)}<small>${rs(x.total / x.seats)} a seat</small>` : 'Ask us'}</td></tr>`).join('')
+      : row('Vehicle fare', p.perKm ? `${num(p.billKm)} km at ₹${p.perKm} a km` : `${num(p.billKm)} km`, p.fare ? rs(p.fare) : 'Ask us')
+        + row('Driver allowance', `${days} ${days === 1 ? 'day' : 'days'} at ₹${PRICING.driverPerDay}`, rs(p.driver))
+        + row('Toll tax, approx.', paid.length ? `${paid.length} toll ${paid.length === 1 ? 'charge' : 'charges'}` : 'No published toll fees on this route', rs(p.toll))
+        + row('Border tax, approx.', esc(states.join(', ')) || 'Not needed within Gujarat', p.unknown.length && !p.tax ? 'Ask us' : rs(p.tax));
 
-    $('#tripTotals').innerHTML = list.map((x, i) => `<div class="t-total"><span>${both ? x.name : 'Total approx. amount'}</span><strong data-k="${i}">${rs(x.total)}</strong></div>`).join('');
-    $$('#tripTotals strong').forEach((el, i) => roll(el, both ? 'b' + i : 'one', list[i].total));
+    $('#tripTotals').innerHTML = many ? '' : `<div class="t-total"><span>Total approx. amount</span><strong>${p.total ? '' : 'Ask us'}</strong></div>`;
+    if (!many && p.total) roll($('#tripTotals strong'), 'one', p.total);
     const diff = $('#tripDiff');
-    diff.hidden = !both;
-    if (both) diff.textContent = `The seater costs ${rs(list[0].total - list[1].total)} less on this trip.`;
-    $('#tripSay').textContent = `Approximate total: ${list.map((x) => `${x.name} ${rs(x.total)}`).join(', ')} for ${num(p.km)} km and ${days} ${days === 1 ? 'day' : 'days'}.`;
+    diff.hidden = many ? priced.length < 2 : !!p.total;
+    if (many && priced.length > 1) {
+      const seat = [...priced].sort((a, b) => a.total / a.seats - b.total / b.seats)[0];
+      diff.textContent = seat === priced[0]
+        ? `${seat.name} is the cheapest, in total and for each seat.`
+        : `${priced[0].name} has the lowest total. ${seat.name} costs the least for each seat when it is full.`;
+    } else if (!many) diff.textContent = `Send us this trip and we will reply with the ${p.name} rate.`;
+    $('#tripSay').textContent = `Approximate total: ${list.map((x) => `${x.name} ${x.total ? rs(x.total) : 'on request'}`).join(', ')} for ${num(p.km)} km and ${days} ${days === 1 ? 'day' : 'days'}.`;
 
     const det = $('#tripTolls');
     det.hidden = !trip.tolls.length;
-    $('#tripTollList').innerHTML = trip.tolls.filter((t) => t.fee).map((t) => `<li><span>${esc(t.name)}</span><span>${t.approx ? '~' : ''}${rs(t.fee)}</span></li>`).join('');
+    $('summary', det).textContent = many ? `Tolls on this route, ${p.name}` : 'Tolls on this route';
+    $('#tripTollList').innerHTML = trip.tolls.filter((t) => t.fee).map((t) => `<li><span>${esc(t.name)}</span><span>${t.approx || p.tollFee(t) !== t.fee ? '~' : ''}${rs(p.tollFee(t))}</span></li>`).join('');
     const un = $('#tripUnpriced');
     un.hidden = !unpaid.length;
     un.textContent = unpaid.length ? `No published fee for our vehicle size, so not in the total: ${unpaid.join(', ')}.` : '';
     const ux = $('#tripUntaxed');
-    ux.hidden = !p.unknown.length;
-    ux.textContent = p.unknown.length ? `Border tax for ${p.unknown.join(', ')} is not in the total. We will confirm it in your quote.` : '';
+    const missing = noTax ? states : p.unknown;
+    ux.hidden = !missing.length;
+    ux.textContent = missing.length ? `Border tax for ${missing.join(', ')} is not in ${many ? 'these totals' : 'the total'}. We will confirm it in your quote.` : '';
 
     const route = trip.places.map((x) => x.name).join(' → ');
     const msg = [
@@ -632,7 +653,7 @@
       `Days: ${days}`,
       ...p.plan.map((d, i) => `Day ${i + 1}: ${d.what}, ${num(d.bill)} km charged`),
       '',
-      ...list.map((x) => `*${x.name}: approx. ${rs(x.total)}*\nFare ${rs(x.fare)} + driver ${rs(x.driver)} + toll ~${rs(x.toll)} + border tax ~${rs(x.tax)}`),
+      ...list.map((x) => (x.total ? `*${x.name}: approx. ${rs(x.total)}*\nFare ${rs(x.fare)} + driver ${rs(x.driver)} + toll ~${rs(x.toll)}${missing.length ? ', border tax extra' : ` + border tax ~${rs(x.tax)}`}` : `*${x.name}: please tell me the rate*`)),
       '',
       'Travel date: ',
     ].join('\n');
@@ -687,7 +708,23 @@
   }
 
   /* ───────── Controls ───────── */
-  $$('input[name="tripVehicle"]').forEach((r) => r.addEventListener('change', () => { vehicle = r.value; render(); }));
+  const boxes = $$('input[name="tripVehicle"]');
+  boxes.forEach((b) => b.addEventListener('change', () => {
+    const on = boxes.filter((x) => x.checked).map((x) => x.value);
+    if (!on.length) { b.checked = true; return; } // one vehicle always stays chosen
+    picked = on;
+    render();
+  }));
+  $('#tripCompare').addEventListener('change', (e) => {
+    const many = e.target.checked;
+    const keep = picked.slice(0, many ? undefined : 1);
+    // Cleared first: while the types change, one radio would switch the others off.
+    boxes.forEach((b) => { b.checked = false; b.type = many ? 'checkbox' : 'radio'; });
+    boxes.forEach((b) => { if (keep.includes(b.value)) b.checked = true; });
+    picked = keep;
+    $('#tripPick').hidden = !many;
+    render();
+  });
   $('#tripRound').addEventListener('change', (e) => { roundTrip = e.target.checked; renderStops(); changed(); });
   $('#tripAdd').addEventListener('click', () => { stops.push(null); renderStops(); invalidate(); $(`#tripStop${stops.length - 1}`).focus(); });
   const setDays = (n) => { days = Math.min(30, Math.max(1, n)); daysTouched = true; render(); };
@@ -732,8 +769,9 @@
   }, { rootMargin: '-78% 0px -4% 0px' }).observe(box);
 
   // A browser may restore an earlier choice after a refresh.
+  $('#tripCompare').checked = false;
   const on = $('input[name="tripVehicle"]:checked');
-  if (on) vehicle = on.value;
+  if (on) picked = [on.value];
   roundTrip = $('#tripRound').checked;
   renderStops();
   render();

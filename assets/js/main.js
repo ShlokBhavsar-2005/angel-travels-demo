@@ -60,7 +60,7 @@
     if (id === 'top' || id === '') { scrollToY(0); return true; }
     const el = document.getElementById(id);
     if (!el) return false;
-    const y = el.getBoundingClientRect().top + window.scrollY - (id === 'contact' || id === 'tours' ? 40 : 20);
+    const y = el.getBoundingClientRect().top + window.scrollY - (id === 'contact' ? 40 : 20);
     scrollToY(Math.max(0, y));
     return true;
   }
@@ -270,7 +270,7 @@
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
     const id = a.getAttribute('href').slice(1);
-    if (a.dataset.prefill) prefillBooking(a.dataset.prefill, a.dataset.dest);
+    if (a.dataset.prefill) setType(a.dataset.prefill);
     if (menuOpen) setMenu(false);
     if (scrollToId(id)) e.preventDefault();
     if (a.classList.contains('brand')) {
@@ -441,32 +441,6 @@
       });
     });
   }
-
-  /* ───────────────────────── Ticket kinds → booking form ───────────────────────── */
-  $$('.ticket-kind').forEach((b) => {
-    b.style.position = 'relative';
-    b.style.overflow = 'hidden';
-    b.addEventListener('click', (e) => {
-      ripple(b, e);
-      const map = { flight: 'Flight', train: 'Train', bus: 'Bus', hotel: 'Hotel' };
-      prefillBooking('ticket', null, map[b.dataset.kind]);
-      setTimeout(() => scrollToId('contact'), 250);
-      toast(`${map[b.dataset.kind]} booking selected`);
-    });
-  });
-
-  /* ───────────────────────── Tours accordion ───────────────────────── */
-  $$('.tour-row').forEach((row) => {
-    const btn = $('.tour-head', row);
-    btn.setAttribute('data-cursor', 'Open');
-    btn.addEventListener('click', () => {
-      const open = !row.classList.contains('is-open');
-      $$('.tour-row.is-open').forEach((r) => { r.classList.remove('is-open'); $('.tour-head', r).setAttribute('aria-expanded', 'false'); $('.tour-head', r).dataset.cursor = 'Open'; });
-      row.classList.toggle('is-open', open);
-      btn.setAttribute('aria-expanded', String(open));
-      btn.dataset.cursor = open ? 'Close' : 'Open';
-    });
-  });
 
   /* ───────────────────────── Fleet gallery — a straight, endless strip ───────────────────────── */
   const gallery = $('#gallery');
@@ -662,14 +636,9 @@
   const form = $('#bookingForm');
   const tabs = $$('.b-tab', form);
   const pill = $('.booking-pill', form);
-  const select = $('select[name="option"]', form);
-  const OPTIONS = {
-    vehicle: ['Force Urbania', 'Innova Crysta', 'Sedan', 'Tempo traveller / Bus'],
-    tour: ['1 – 4 travellers', '5 – 9 travellers', '10 – 17 travellers', '18+ (group)'],
-    ticket: ['Flight', 'Train', 'Bus', 'Hotel'],
-  };
   let bookingType = 'vehicle';
 
+  // Each tab shows only its own questions (data-for on the fields in index.html).
   function setType(type) {
     bookingType = type;
     tabs.forEach((t, idx) => {
@@ -678,30 +647,31 @@
       t.setAttribute('aria-selected', String(on));
       if (on) pill.style.transform = `translateX(${idx * 100}%)`;
     });
-    select.innerHTML = OPTIONS[type].map((o) => `<option>${o}</option>`).join('');
-    $$('[data-label-vehicle]', form).forEach((lab) => {
-      const next = lab.dataset[`label${type[0].toUpperCase()}${type.slice(1)}`];
-      if (lab.textContent !== next) {
-        lab.textContent = next;
-        lab.classList.remove('swap'); void lab.offsetWidth; lab.classList.add('swap');
-      }
+    $$('[data-for]', form).forEach((f) => { f.hidden = !f.dataset.for.split(' ').includes(type); f.classList.remove('is-error'); });
+    $$(`[data-label-${type}]`, form).forEach((lab) => {
+      const next = lab.getAttribute(`data-label-${type}`);
+      if (lab.textContent === next) return;
+      lab.textContent = next;
+      lab.classList.remove('swap'); void lab.offsetWidth; lab.classList.add('swap');
     });
   }
   tabs.forEach((t) => t.addEventListener('click', (e) => { ripple(t, e); setType(t.dataset.type); }));
+  setType('vehicle');
 
-  function prefillBooking(type, dest, option) {
-    setType(type);
-    if (dest) $('input[name="to"]', form).value = dest;
-    if (option) select.value = option;
-  }
-
-  $$('input', form).forEach((inp) => inp.addEventListener('input', () => inp.closest('.field').classList.remove('is-error')));
+  $$('.field input', form).forEach((inp) => inp.addEventListener('input', () => inp.closest('.field').classList.remove('is-error')));
 
   // iPhones leave an empty date box blank, so it gets a hint (see .is-empty in style.css).
-  const dateBox = $('input[type="date"]', form);
-  const markDate = () => dateBox.closest('.field').classList.toggle('is-empty', !dateBox.value);
-  ['input', 'change'].forEach((t) => dateBox.addEventListener(t, markDate));
-  markDate();
+  const [dateBox, backBox] = $$('input[type="date"]', form);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  dateBox.min = backBox.min = today;
+  const markDates = () => {
+    [dateBox, backBox].forEach((d) => d.closest('.field').classList.toggle('is-empty', !d.value));
+    backBox.min = dateBox.value || today;
+  };
+  [dateBox, backBox].forEach((d) => ['input', 'change'].forEach((t) => d.addEventListener(t, markDates)));
+  markDates();
+  const niceDate = (v) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -709,23 +679,26 @@
     const bad = [];
     if (!data.name.trim()) bad.push('name');
     if (data.phone.replace(/\D/g, '').length < 10) bad.push('phone');
+    ({ vehicle: [], flight: ['from', 'to', 'date'], hotel: ['place', 'date'] })[bookingType].forEach((n) => { if (!data[n].trim()) bad.push(n); });
+    if (bookingType !== 'vehicle' && data.back && data.date && data.back < data.date) bad.push('back');
     if (bad.length) {
       bad.forEach((n) => {
         const f = $(`[name="${n}"]`, form).closest('.field');
         f.classList.remove('is-error'); void f.offsetWidth; f.classList.add('is-error');
       });
-      toast(bad.includes('name') ? 'Please add your name and phone number' : 'Please enter a valid phone number');
+      toast(bad[0] === 'phone' ? 'Please enter a valid phone number' : bad[0] === 'back' ? 'The second date is before the first' : 'Please fill the marked boxes');
       return;
     }
-    const title = { vehicle: 'Vehicle rental', tour: 'Tour package', ticket: 'Ticket booking' }[bookingType];
+    const when = data.date && niceDate(data.date), back = data.back && niceDate(data.back);
     const lines = [
-      `Hello Angel Travels! I'd like to enquire about: *${title}*`,
+      `Hello Angel Travels! I'd like to enquire about: *${{ vehicle: 'Car rental', flight: `${data.flight} flight booking`, hotel: 'Hotel booking' }[bookingType]}*`,
       `Name: ${data.name}`,
       `Phone: ${data.phone}`,
-      data.from && `From: ${data.from}`,
-      data.to && `To: ${data.to}`,
-      data.date && `Date: ${data.date}`,
-      `${{ vehicle: 'Vehicle', tour: 'Group', ticket: 'Type' }[bookingType]}: ${data.option}`,
+      ...{
+        vehicle: [data.from && `Pick-up: ${data.from}`, data.to && `Destination: ${data.to}`, when && `Date: ${when}`, `Vehicle: ${data.vehicle}`],
+        flight: [`From: ${data.from}`, `To: ${data.to}`, `Departure: ${when}`, back && `Return: ${back}`, `Passengers: ${data.people}`],
+        hotel: [`Place: ${data.place}`, `Check-in: ${when}`, back && `Check-out: ${back}`, `Price range per night: ${data.budget}`],
+      }[bookingType],
       data.note && `Note: ${data.note}`,
     ].filter(Boolean);
     const btn = $('.btn-send', form);

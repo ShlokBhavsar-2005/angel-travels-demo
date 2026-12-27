@@ -11,7 +11,12 @@
 
 /* Step 1 — vehicle */
 .t-vehicles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.t-vehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.t-step .t-vehead h3 { margin-bottom: 0; }
+.t-pick { margin: -4px 0 12px; }
 .t-veh { position: relative; cursor: pointer; }
+.t-veh input[type='checkbox'] + span::after { content: ''; position: absolute; right: 12px; top: 12px; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-2); }
+.t-veh input[type='checkbox']:checked + span::after { border-color: var(--orange); background: var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.500l3.500 3.500L15 6.500'/%3E%3C/svg%3E") center / 100%; }
 .t-veh input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .t-veh > span { display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 128px; padding: 16px; border-radius: 16px; border: 1px solid var(--line-2); transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; }
 .t-veh svg { width: 58px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; transition: transform 0.7s var(--ease-out); }
@@ -137,11 +142,11 @@
 .t-rows tr:first-child:has([scope='col']) td { border-top: 0; }
 .t-rows td + td, .t-rows th[scope='col'] + th { padding-left: 14px; }
 .t-rows small { display: block; font-weight: 400; font-size: 0.78rem; line-height: 1.45; color: var(--ink-2); }
+.t-cmp td { font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
 .t-sum { border-top: 2px solid var(--ink); padding-top: 16px; display: grid; gap: 8px; }
 .t-total { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 .t-total span { font-weight: 600; font-size: 0.92rem; }
 .t-total strong { font-family: var(--font-display); font-weight: 500; font-size: clamp(2.3rem, 4vw, 3.1rem); line-height: 1; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-.t-total:not(:only-child) strong { font-size: 2.1rem; }
 .t-fine { margin: 14px 0 20px; }
 .t-send { width: 100%; justify-content: center; background: var(--surface); }
 .t-links { display: flex; justify-content: center; margin-top: 12px; }
@@ -181,9 +186,6 @@
   .trip-in-view .wa-float, .trip-in-view .to-top { opacity: 0 !important; visibility: hidden; pointer-events: none; }
 }
 @media (max-width: 600px) {
-  .t-vehicles { grid-template-columns: minmax(0, 1fr); }
-  .t-veh > span { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px; padding: 14px 16px; }
-  .t-veh b { margin-top: 0; }
   .t-days { align-items: flex-end; }
   .v-empty, .v-loading, .v-error { min-height: 320px; }
   .t-facts strong { font-size: 1.6rem; }

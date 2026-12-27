@@ -1,7 +1,7 @@
 /* Phone layout only. index.html loads this at 600px and narrower, so it never affects laptops. */
 
 /* Spacing: one rhythm for every section */
-.about, .tours, .trip, .process { padding-top: 56px; padding-bottom: 56px; }
+.about, .trip, .process { padding-top: 56px; padding-bottom: 56px; }
 .services, .reviews, .contact { padding: 56px 0; }
 .fleet { padding: 56px 0 36px; }
 .section-head, .fleet .section-head { margin-bottom: 26px; }
@@ -31,7 +31,7 @@
 .stat-num { font-size: 1.95rem; }
 .stat-label { margin-top: 5px; letter-spacing: 0.08em; }
 
-/* Services: three cards and the ticket card make one 2 × 2 grid */
+/* Services: a 2 × 2 grid */
 .services > .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .services .section-head { grid-column: 1 / -1; margin-bottom: 12px; }
 .service-grid { display: contents; }
@@ -48,9 +48,6 @@
 .service-card:hover .service-list li::before { width: 9px; }
 .service-inner .link-arrow { gap: 6px; font-size: 0.72rem; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; }
 .service-inner .link-arrow svg { width: 14px; height: 14px; }
-.ticket-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; max-width: none; }
-.ticket-kind { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 4px; border-radius: 16px; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: none; text-align: center; }
-.ticket-kind svg { width: 30px; height: 30px; }
 
 /* Trip calculator */
 .t-step { padding-bottom: 22px; }
@@ -58,9 +55,7 @@
 .t-step h3 { font-size: 1.45rem; margin-bottom: 12px; }
 .trip-grid { gap: 26px; }
 .t-vehicles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.t-veh > span { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 14px; }
-.t-veh:last-child { grid-column: 1 / -1; }
-.t-veh:last-child > span { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; padding: 9px 14px; }
+.t-veh > span { min-height: 0; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 14px; }
 .t-veh svg { width: 48px; height: 25px; }
 .t-tries { margin-bottom: 14px; }
 .t-tries button { font-size: 0.74rem; padding: 8px 12px; }
@@ -89,17 +84,11 @@
 .t-rows { margin-top: 8px; }
 .t-rows th, .t-rows td { padding: 8px 0; font-size: 0.86rem; line-height: 1.5; }
 .t-total strong { font-size: 2.1rem; }
-.t-total:not(:only-child) strong { font-size: 1.75rem; }
 .t-sum { padding-top: 12px; }
 .t-fine { margin: 10px 0 14px; }
 .t-links { margin-top: 4px; }
 
-/* Tours, gallery, steps */
-.tour-head { grid-template-columns: 28px 1fr 36px; gap: 10px; padding: 14px 2px; }
-.tour-name { font-size: 1.45rem; }
-.tour-plus { width: 36px; height: 36px; }
-.tour-body > div { padding-left: 40px; }
-.tour-cta { margin: 10px 0 18px; }
+/* Gallery, steps */
 .fleet-hint { margin-top: 10px; }
 .gallery { height: calc(190px * 4 / 3 + 56px); }
 .g-card { top: 12px; width: 190px; border-radius: 18px; }
@@ -116,6 +105,7 @@
 .review footer { margin-top: 18px; gap: 10px; }
 .review-tags { margin-top: 18px; gap: 8px; }
 .review-tags span { padding: 6px 13px; }
+.review-cta { margin-top: 22px; }
 .contact-grid { gap: 28px; }
 .contact-list { margin-top: 18px; gap: 2px; }
 .c-item { gap: 14px; padding: 9px 4px; }
