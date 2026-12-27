@@ -47,7 +47,7 @@
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261227a';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261227b';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -164,7 +164,7 @@
         <span class="t-pin" aria-hidden="true">${i === 0 ? 'A' : String.fromCharCode(65 + i)}</span>
         <div class="t-combo">
           <label for="tripStop${i}">${i === 0 ? 'Starting from' : i === stops.length - 1 ? (roundTrip ? 'Going to' : 'Ending at') : 'Stop ' + i}</label>
-          <input id="tripStop${i}" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tripList${i}" placeholder="Type a city or place" value="${s ? esc(s.name) : ''}" />
+          <input id="tripStop${i}" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tripList${i}" placeholder="Type a city or district" value="${s ? esc(s.name) : ''}" />
           <ul class="t-list" id="tripList${i}" role="listbox" hidden></ul>
         </div>
         ${stops.length > 2 ? `<button type="button" class="t-remove" aria-label="Remove ${s ? esc(s.name) : 'this stop'}"><span></span><span></span></button>` : ''}
@@ -447,6 +447,26 @@
   }
   $('#tripRetry').addEventListener('click', calculate);
 
+  /* ───────── Travel date ───────── */
+  const dateBox = $('#tripDate');
+  {
+    const d = new Date();
+    dateBox.min = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  const nice = (add) => {
+    const [y, m, d] = dateBox.value.split('-').map(Number);
+    return new Date(y, m - 1, d + add).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const needDate = (on) => { $('#tripDateNeed').hidden = !on; dateBox.classList.toggle('is-bad', on); };
+  ['input', 'change'].forEach((t) => dateBox.addEventListener(t, () => { needDate(false); render(); }));
+  $('#tripSend').addEventListener('click', (e) => {
+    if (dateBox.value) return;
+    e.preventDefault();
+    needDate(true);
+    dateBox.closest('.t-step').scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    dateBox.focus({ preventScroll: true });
+  });
+
   const cityKm = () => city.slice(0, days).reduce((a, n) => a + n, 0);
 
   // One small box per day. Rebuilt only when the number of days changes, so typing is never interrupted.
@@ -581,6 +601,8 @@
     $('#tripLess').disabled = days <= 1;
     $('#tripMore').disabled = days >= 30;
     renderCity();
+    $('#tripDates').textContent = !dateBox.value ? '' : days > 1 ? `${nice(0)} to ${nice(days - 1)}` : nice(0);
+    dateBox.parentElement.classList.toggle('is-empty', !dateBox.value);
     if (!trip) return;
     const many = picked.length > 1;
     const list = picked.map(price);
@@ -644,18 +666,13 @@
     ux.hidden = !missing.length;
     ux.textContent = missing.length ? `Border tax for ${missing.join(', ')} is not in ${many ? 'these totals' : 'the total'}. We will confirm it in your quote.` : '';
 
-    const route = trip.places.map((x) => x.name).join(' → ');
+    // Only what Angel Travels needs to reply: the vehicle, the places and the dates.
     const msg = [
-      'Hello Angel Travels! I used the trip calculator on your website and would like an exact quote.',
-      `Route: ${route}`,
-      `Distance: about ${num(trip.km)} km (${num(p.billKm)} km charged)`,
-      ...(p.local ? [`City roaming: about ${num(p.local)} km (${city.slice(0, days).map((n, i) => (n ? `day ${i + 1}: ${n}` : '')).filter(Boolean).join(', ')})`] : []),
-      `Days: ${days}`,
-      ...p.plan.map((d, i) => `Day ${i + 1}: ${d.what}, ${num(d.bill)} km charged`),
-      '',
-      ...list.map((x) => (x.total ? `*${x.name}: approx. ${rs(x.total)}*\nFare ${rs(x.fare)} + driver ${rs(x.driver)} + toll ~${rs(x.toll)}${missing.length ? ', border tax extra' : ` + border tax ~${rs(x.tax)}`}` : `*${x.name}: please tell me the rate*`)),
-      '',
-      'Travel date: ',
+      'Hello Angel Travels! I would like to enquire about a car rental.',
+      `Vehicle: ${list.map((x) => x.name).join(', ')}`,
+      `Trip: ${trip.places.map((x) => x.name).join(' → ')}`,
+      `Travel date: ${dateBox.value ? nice(0) : ''}`,
+      ...(dateBox.value && days > 1 ? [`Last day: ${nice(days - 1)}`] : []),
     ].join('\n');
     $('#tripSend').href = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
     const ll = trip.places.map((x) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`);

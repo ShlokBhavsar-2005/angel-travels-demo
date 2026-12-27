@@ -4,19 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Angel Travels — Let's Travel, Let's Explore | Ahmedabad</title>
-  <meta name="description" content="Angel Travels, New Ranip, Ahmedabad. Car, Urbania and bus rental with driver, domestic and international flight booking, and hotel booking. Open 24 hours." />
+  <meta name="description" content="Angel Travels, New Ranip, Ahmedabad. Car, Urbania and bus rental with driver, domestic and international flight booking, and hotel booking." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
-  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=20261227a" />
-  <link rel="icon" type="image/png" href="assets/img/favicon.png?v=20261227a" />
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=20261227b" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png?v=20261227b" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" id="fontCss" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261227a" />
-  <link rel="stylesheet" href="assets/css/trip.css?v=20261227a" />
-  <link rel="stylesheet" href="assets/css/dark.css?v=20261227a" />
-  <link rel="stylesheet" href="assets/css/phone.css?v=20261227a" media="(max-width: 600px)" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261227b" />
+  <link rel="stylesheet" href="assets/css/dark.css?v=20261227b" />
+  <link rel="stylesheet" href="assets/css/phone.css?v=20261227b" media="(max-width: 600px)" />
   <script>
     // Use the visitor's saved theme before anything is drawn (white unless they chose dark).
     try { if (localStorage.getItem('angel-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
@@ -24,7 +23,7 @@
     // browser is bringing back a tab they already had open (then they stay where they were).
     (function () {
       var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
-      var returning = document.wasDiscarded || nav.type === 'back_forward';
+      var returning = document.wasDiscarded || nav.type === 'back_forward' || (nav.type === 'navigate' && document.referrer.indexOf(location.origin + '/') === 0);
       if (returning || matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.removeAttribute('data-intro');
       // The intro always opens on the top of the page, never on an old scroll position.
       else if (!location.hash && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -44,10 +43,10 @@
     <div class="intro-backdrop"></div>
     <div class="intro-stage">
       <div class="lockup intro-lockup" id="introLockup">
-        <span class="lk-icon-wrap"><img class="lk-icon intro-piece" src="assets/img/logo-icon.png?v=20261227a" alt="" /></span>
+        <span class="lk-icon-wrap"><img class="lk-icon intro-piece" src="assets/img/logo-icon.png?v=20261227b" alt="" /></span>
         <span class="lk-words">
-          <span class="lk-mask"><img class="lk-angel intro-piece" src="assets/img/logo-angel.png?v=20261227a" alt="" /></span>
-          <span class="lk-mask"><img class="lk-travels intro-piece" src="assets/img/logo-travels.png?v=20261227a" alt="" /></span>
+          <span class="lk-mask"><img class="lk-angel intro-piece" src="assets/img/logo-angel.png?v=20261227b" alt="" /></span>
+          <span class="lk-mask"><img class="lk-travels intro-piece" src="assets/img/logo-travels.png?v=20261227b" alt="" /></span>
         </span>
       </div>
       <p class="intro-tagline" id="introTagline">
@@ -68,21 +67,21 @@
   <header class="site-header" id="header">
     <a href="#top" class="brand" aria-label="Angel Travels — back to top">
       <span class="lockup brand-lockup" data-intro-target>
-        <span class="lk-icon-wrap"><img class="lk-icon" src="assets/img/logo-icon.png?v=20261227a" alt="" /></span>
+        <span class="lk-icon-wrap"><img class="lk-icon" src="assets/img/logo-icon.png?v=20261227b" alt="" /></span>
         <span class="lk-words">
-          <span class="lk-mask"><img class="lk-angel" src="assets/img/logo-angel.png?v=20261227a" alt="Angel" /></span>
-          <span class="lk-mask"><img class="lk-travels" src="assets/img/logo-travels.png?v=20261227a" alt="Travels" /></span>
+          <span class="lk-mask"><img class="lk-angel" src="assets/img/logo-angel.png?v=20261227b" alt="Angel" /></span>
+          <span class="lk-mask"><img class="lk-travels" src="assets/img/logo-travels.png?v=20261227b" alt="Travels" /></span>
         </span>
       </span>
     </a>
 
     <nav class="desktop-nav" aria-label="Main">
       <ul>
-        <li><a href="#about" class="nav-link" data-roll="About us">About us</a></li>
-        <li><a href="#services" class="nav-link" data-roll="Our services">Our services</a></li>
-        <li><a href="#trip" class="nav-link" data-roll="Trip cost">Trip cost</a></li>
-        <li><a href="#fleet" class="nav-link" data-roll="Fleet">Fleet</a></li>
-        <li><a href="#reviews" class="nav-link" data-roll="Reviews">Reviews</a></li>
+        <li><a href="#about" class="nav-link">About us</a></li>
+        <li><a href="car-rental.html" class="nav-link">Car rental</a></li>
+        <li><a href="flight-booking.html" class="nav-link">Flights</a></li>
+        <li><a href="hotel-booking.html" class="nav-link">Hotels</a></li>
+        <li><a href="#reviews" class="nav-link">Reviews</a></li>
         <li><a href="#contact" class="nav-cta magnetic" data-cursor="Book"><span class="nav-cta-fill"></span><span class="nav-cta-text">Contact us</span></a></li>
       </ul>
     </nav>
@@ -103,16 +102,16 @@
   <nav class="mobile-menu" id="mobileMenu" aria-label="Main" inert>
     <ul>
       <li style="--i:0"><a href="#top">Home</a></li>
-      <li style="--i:1"><a href="#about">About us</a></li>
-      <li style="--i:2"><a href="#services">Our services</a></li>
-      <li style="--i:3"><a href="#trip">Trip cost</a></li>
-      <li style="--i:4"><a href="#fleet">Fleet</a></li>
+      <li style="--i:1"><a href="car-rental.html">Car rental</a></li>
+      <li style="--i:2"><a href="flight-booking.html">Flight booking</a></li>
+      <li style="--i:3"><a href="hotel-booking.html">Hotel booking</a></li>
+      <li style="--i:4"><a href="#about">About us</a></li>
       <li style="--i:5"><a href="#reviews">Reviews</a></li>
       <li style="--i:6"><a href="#contact">Contact us</a></li>
     </ul>
     <div class="mobile-menu-foot">
       <a href="tel:+919909990520">+91 99099 90520</a>
-      <span>Open 24 hours · New Ranip, Ahmedabad</span>
+      <span>New Ranip, Ahmedabad</span>
     </div>
   </nav>
 
@@ -121,7 +120,6 @@
     <section class="hero" id="hero">
       <div class="hero-grid container">
         <div class="hero-copy">
-          <p class="eyebrow hero-in" style="--d:0"><span class="eyebrow-line"></span>Ahmedabad · Open 24 hours</p>
           <h1 class="hero-title">
             <span class="mask"><span class="word hero-in" style="--d:1">Let's</span></span>
             <span class="mask"><span class="word hero-in" style="--d:2">travel.</span></span>
@@ -142,7 +140,6 @@
               <span>WhatsApp us</span>
             </a>
           </div>
-          <a href="#trip" class="hero-calc hero-in" style="--d:7">Calculate your trip cost</a>
           <div class="hero-meta hero-in" style="--d:7">
             <div class="rating-chip">
               <span class="stars" aria-hidden="true">★★★★★</span>
@@ -160,7 +157,7 @@
             <span class="float-v">Always on call</span>
           </div>
           <div class="float-card float-b">
-            <img src="assets/img/logo-icon.png?v=20261227a" alt="" />
+            <img src="assets/img/logo-icon.png?v=20261227b" alt="" />
             <span><span class="float-k">7 to 37 seats</span><span class="float-v">Cars, vans and buses</span></span>
           </div>
           <svg class="hero-orbit" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" /></svg>
@@ -195,7 +192,7 @@
             <defs><path id="badgeCircle" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
             <text><textPath href="#badgeCircle">LET'S TRAVEL · LET'S EXPLORE · ANGEL TRAVELS · </textPath></text>
           </svg>
-          <img src="assets/img/logo-icon.png?v=20261227a" alt="" />
+          <img src="assets/img/logo-icon.png?v=20261227b" alt="" />
         </div>
       </div>
 
@@ -236,13 +233,13 @@
                 <svg viewBox="0 0 64 64" aria-hidden="true" class="ico-car"><g class="ico-body"><path d="M8 38V28c0-2 1-3 3-4l8-8c1-1 2-2 4-2h18c2 0 3 1 4 2l7 8c2 0 4 2 4 4v10z"/><path d="M22 17h8v8H16zM34 17h7l6 8H34z" class="ico-win"/></g><g class="ico-wheel w1"><circle cx="20" cy="40" r="5"/><path d="M20 36v8M16 40h8"/></g><g class="ico-wheel w2"><circle cx="46" cy="40" r="5"/><path d="M46 36v8M42 40h8"/></g><path class="ico-road" d="M4 50h56"/></svg>
               </div>
               <h3 class="service-name">Car rental</h3>
-              <p class="service-desc">Six vehicles for local runs, outstation trips, airport transfers and weddings. Every one comes with a driver.</p>
+              <p class="service-desc">Cars, vans and buses with a driver, for local runs, outstation trips and weddings.</p>
               <ul class="service-list">
-                <li>Innova Crysta and Tata Winger</li>
-                <li>Urbania seater and sleeper</li>
-                <li>Buses with 25 and 37 seats</li>
+                <li>7 to 37 seats</li>
+                <li>With a driver</li>
+                <li>See cost online</li>
               </ul>
-              <a href="#trip" class="link-arrow"><span>See trip cost</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+              <a href="car-rental.html" class="link-arrow"><span>Rent a car</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
             </div>
           </article>
 
@@ -254,12 +251,13 @@
                 <svg viewBox="0 0 48 48" aria-hidden="true"><path class="k-plane" d="M42 32v-4L26 18V7a3 3 0 0 0-6 0v11L4 28v4l16-5v11l-4 3v3l7-2 7 2v-3l-4-3V27z"/><path class="k-trail" d="M4 40h12"/></svg>
               </div>
               <h3 class="service-name">Flight booking</h3>
-              <p class="service-desc">Tell us where and when you want to fly. We reply on WhatsApp with flights and fares.</p>
+              <p class="service-desc">Tell us where and when you want to fly. We find the flights and book them for you.</p>
               <ul class="service-list">
-                <li>Domestic flights</li>
-                <li>International flights</li>
+                <li>Domestic</li>
+                <li>International</li>
+                <li>Reply on WhatsApp</li>
               </ul>
-              <a href="#contact" class="link-arrow" data-prefill="flight"><span>Send enquiry</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+              <a href="flight-booking.html" class="link-arrow"><span>Book a flight</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
             </div>
           </article>
 
@@ -271,12 +269,13 @@
                 <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 42V10h20v32M30 20h8v22M6 42h36"/><rect class="k-win" x="15" y="15" width="4" height="4"/><rect class="k-win" x="21" y="15" width="4" height="4"/><rect class="k-win" x="15" y="23" width="4" height="4"/><rect class="k-win" x="21" y="23" width="4" height="4"/><rect class="k-win" x="15" y="31" width="4" height="4"/><rect class="k-win" x="21" y="31" width="4" height="4"/></svg>
               </div>
               <h3 class="service-name">Hotel booking</h3>
-              <p class="service-desc">Share the place, your dates and a price range. We send you hotels that fit.</p>
+              <p class="service-desc">Share the place, your dates and a price range. We find rooms that fit and book them.</p>
               <ul class="service-list">
-                <li>Any city you travel to</li>
-                <li>Stays in your price range</li>
+                <li>Any city</li>
+                <li>Your price range</li>
+                <li>Reply on WhatsApp</li>
               </ul>
-              <a href="#contact" class="link-arrow" data-prefill="hotel"><span>Send enquiry</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+              <a href="hotel-booking.html" class="link-arrow"><span>Book a hotel</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
             </div>
           </article>
 
@@ -288,140 +287,16 @@
                 <svg viewBox="0 0 64 64" aria-hidden="true" class="ico-compass"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="2"/><g class="ico-needle"><path d="M32 14l5 18-5 18-5-18z"/><path d="M27 32h10" class="ico-needle-mid"/></g><path d="M32 4v5M32 55v5M4 32h5M55 32h5"/></svg>
               </div>
               <h3 class="service-name">Tour packages</h3>
-              <p class="service-desc">Tour packages are run by our family’s tour team. Message us and we will connect you.</p>
+              <p class="service-desc">Our family’s tour team plans full holidays. Message us and we will connect you.</p>
               <ul class="service-list">
-                <li>Run by our family’s tour team</li>
-                <li>Ask us for the latest tours</li>
+                <li>Run by our family</li>
+                <li>Latest tours</li>
+                <li>Reply on WhatsApp</li>
               </ul>
               <!-- Tour team Instagram: replace this link when it arrives -->
               <a href="https://wa.me/919909990520?text=Hello%20Angel%20Travels%21%20Please%20share%20your%20tour%20packages." target="_blank" rel="noopener" class="link-arrow"><span>Ask for tours</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
             </div>
           </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════ TRIP COST CALCULATOR (prices are set at the top of assets/js/trip.js) ═══════════ -->
-    <section class="trip container" id="trip">
-      <div class="section-head section-head-split">
-        <div>
-          <p class="section-label reveal">Trip cost calculator</p>
-          <h2 class="section-title split-reveal">Know the cost before you go.</h2>
-        </div>
-        <p class="section-aside reveal">Choose a vehicle and your stops. We measure the road distance and add up the tolls on your route. All trips include a driver.</p>
-      </div>
-
-      <div class="trip-grid">
-        <div class="trip-form">
-          <div class="t-step">
-            <fieldset>
-              <legend class="t-sr">Select vehicle</legend>
-              <div class="t-vehead">
-                <h3><span>1</span>Select vehicle</h3>
-                <label class="t-switch"><input type="checkbox" id="tripCompare" autocomplete="off" /><i aria-hidden="true"></i>Compare</label>
-              </div>
-              <p class="t-note t-pick" id="tripPick" hidden>Tap every vehicle you want to compare.</p>
-              <div class="t-vehicles">
-                <label class="t-veh"><input type="radio" name="tripVehicle" value="innova" autocomplete="off" /><span>
-                  <svg viewBox="0 0 58 30" aria-hidden="true"><path d="M7 24V16q0-2 1-4l2.500-4.500Q11.500 6 13.500 6H29q2.500 0 4.500 1.800L40 13.500l8 1.700q4 1 4 4.800v4z"/><path class="seat" d="M12 13l2-4h5v4zM21.500 9H28q1.500 0 2.600 1l3.400 3H21.500z"/><circle cx="17" cy="24" r="4"/><circle cx="42" cy="24" r="4"/></svg>
-                  <span><b>Innova Crysta</b><small>7 seats, ₹18 a km</small></span></span></label>
-                <label class="t-veh"><input type="radio" name="tripVehicle" value="winger" autocomplete="off" /><span>
-                  <svg viewBox="0 0 58 30" aria-hidden="true"><path d="M4 24V9q0-3 3-3h31q3.500 0 5.500 3l3.500 5.500 5 1.500q3 1 3 4v4z"/><path d="M9 6q1-2.500 4-2.500h20q3 0 4 2.500"/><path class="seat" d="M8 9.500h7.500v5H8zM17.500 9.500H25v5h-7.500zM27 9.500h7.500v5H27zM36.500 9.500H39q1.200 0 2 1.300l2.300 3.700h-6.800z"/><circle cx="14" cy="24" r="4"/><circle cx="44" cy="24" r="4"/></svg>
-                  <span><b>Tata Winger</b><small>9 seats, ask for rate</small></span></span></label>
-                <label class="t-veh"><input type="radio" name="tripVehicle" value="sleeper" checked autocomplete="off" /><span>
-                  <svg viewBox="0 0 58 30" aria-hidden="true"><path d="M3 23V8q0-4 4-4h33q4 0 7 5l5 7 3 2v5z"/><rect class="seat" x="9" y="9" width="13" height="4" rx="2"/><rect class="seat" x="25" y="9" width="13" height="4" rx="2"/><rect class="seat" x="9" y="16" width="13" height="4" rx="2"/><rect class="seat" x="25" y="16" width="13" height="4" rx="2"/><circle cx="14" cy="24" r="4"/><circle cx="43" cy="24" r="4"/></svg>
-                  <span><b>Urbania Sleeper</b><small>9 seats, ₹35 a km</small></span></span></label>
-                <label class="t-veh"><input type="radio" name="tripVehicle" value="seater" autocomplete="off" /><span>
-                  <svg viewBox="0 0 58 30" aria-hidden="true"><path d="M3 23V8q0-4 4-4h33q4 0 7 5l5 7 3 2v5z"/><path class="seat" d="M9 9h3v6h5v3H9zM20 9h3v6h5v3h-8zM31 9h3v6h5v3h-8z"/><circle cx="14" cy="24" r="4"/><circle cx="43" cy="24" r="4"/></svg>
-                  <span><b>Urbania Seater</b><small>16 seats, ₹30 a km</small></span></span></label>
-                <label class="t-veh"><input type="radio" name="tripVehicle" value="bus25" autocomplete="off" /><span>
-                  <svg viewBox="0 0 58 30" aria-hidden="true"><path d="M5 24V7q0-3 3-3h39q4 0 4.800 4l1.700 9v7z"/><path class="seat" d="M9 8h6.500v5.500H9zM17.500 8H24v5.500h-6.500zM26 8h6.500v5.500H26zM34.500 8H41v5.500h-6.500z"/><path d="M44 24V8h4.500l1.500 7.500"/><circle cx="15" cy="24" r="4"/><circle cx="37" cy="24" r="4"/></svg>
-                  <span><b>Mini Bus 25</b><small>25 seats, ₹38 a km</small></span></span></label>
-                <label class="t-veh"><input type="radio" name="tripVehicle" value="bus37" autocomplete="off" /><span>
-                  <svg viewBox="0 0 58 30" aria-hidden="true"><path d="M1 24V6q0-3 3-3h47q4 0 4.600 4L57 17v7z"/><path d="M15 3V1h15v2M1 18h47"/><path class="seat" d="M4.500 7h5.500v6.500H4.500zM12 7h5.500v6.500H12zM19.500 7H25v6.500h-5.500zM27 7h5.500v6.500H27zM34.500 7H40v6.500h-5.500zM42 7h4.500v6.500H42z"/><path d="M49 24V7h3.500l1 8"/><circle cx="12" cy="24" r="4"/><circle cx="41" cy="24" r="4"/></svg>
-                  <span><b>Mini Bus 37</b><small>37 seats, ₹43 a km</small></span></span></label>
-              </div>
-            </fieldset>
-          </div>
-
-          <div class="t-step">
-            <h3><span>2</span>Where are you going?</h3>
-            <div class="t-tries" role="group" aria-label="Try an example trip">
-              <button type="button" aria-pressed="false" data-trip="Ahmedabad|Mount Abu|Jaipur">Ahmedabad – Mount Abu – Jaipur – Ahmedabad</button>
-              <button type="button" aria-pressed="false" data-trip="Ahmedabad|Dwarka|Somnath">Dwarka and Somnath</button>
-            </div>
-            <ol class="t-stops" id="tripStops"></ol>
-            <p class="t-end" id="tripEnd"><span class="t-pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 0 0-10"/></svg></span><span>Back to <strong>Ahmedabad</strong></span></p>
-            <div class="t-opts">
-              <button type="button" class="t-add" id="tripAdd"><i aria-hidden="true">+</i>Add a stop</button>
-              <label class="t-switch"><input type="checkbox" id="tripRound" checked /><i aria-hidden="true"></i>Return to start</label>
-            </div>
-          </div>
-
-          <div class="t-step">
-            <h3><span>3</span>How many days?</h3>
-            <div class="t-days">
-              <p>At least 300 km is charged for each day. Driver allowance is ₹500 a day.</p>
-              <div class="t-stepper" role="group" aria-label="Number of days">
-                <button type="button" id="tripLess" aria-label="One day less">−</button>
-                <output><span id="tripDays">1</span><span id="tripDaysWord">day</span></output>
-                <button type="button" id="tripMore" aria-label="One day more">+</button>
-              </div>
-            </div>
-            <details class="t-city" id="tripCity">
-              <summary><span>City roaming km <small>approx.</small></span><b id="tripCityTotal">Add</b></summary>
-              <div class="t-city-all" role="group" aria-label="Same city km every day">
-                <span>Every day</span>
-                <button type="button" data-city="0">0</button>
-                <button type="button" data-city="30">30</button>
-                <button type="button" data-city="50">50</button>
-                <button type="button" data-city="80">80</button>
-              </div>
-              <div class="t-city-days" id="tripCityDays"></div>
-              <p class="t-note">A rough guess is fine. The real km are counted when the trip ends.</p>
-            </details>
-          </div>
-        </div>
-
-        <div class="t-card" id="tripResult" data-view="empty">
-          <div class="t-view v-empty">
-            <svg viewBox="0 0 200 60" aria-hidden="true"><path d="M8 50C50 50 50 12 96 14s52 38 96 8"/><circle cx="8" cy="50" r="5"/><circle cx="192" cy="22" r="5"/></svg>
-            <h3>Where to?</h3>
-            <p>Add your destination and the estimated cost appears here.</p>
-          </div>
-          <div class="t-view v-loading" role="status">
-            <div class="t-loader" aria-hidden="true"><svg viewBox="0 0 40 20"><path d="M3 4h26c3 0 6 3 7 7v4H3z" fill="currentColor"/><circle cx="10" cy="16" r="3" fill="currentColor"/><circle cx="28" cy="16" r="3" fill="currentColor"/></svg></div>
-            <p>Measuring the route and finding tolls…</p>
-          </div>
-          <div class="t-view v-error">
-            <h3>We couldn't work that out</h3>
-            <p id="tripError" role="alert"></p>
-            <button type="button" class="t-btn" id="tripRetry">Try again</button>
-            <p>Or call us on <a class="u-link" href="tel:+919909990520">+91 99099 90520</a> for a quote.</p>
-          </div>
-          <div class="t-view v-done">
-            <div class="t-map" id="tripMap"></div>
-            <div class="t-body">
-              <div class="t-facts">
-                <div><strong id="tripKm">0</strong> <span>km</span></div>
-                <div><strong id="tripHours">0</strong> <span>hours driving</span></div>
-                <div><strong id="tripTollCount">0</strong> <span>tolls</span></div>
-              </div>
-              <p class="t-note" id="tripKmNote"></p>
-              <p class="t-note t-warn" id="tripTight" hidden></p>
-              <p class="t-note" id="tripOneway" hidden>This is a one-way trip. The vehicle's empty return journey may be added to your quote.</p>
-              <table class="t-rows"><tbody id="tripRows"></tbody></table>
-              <div class="t-sum"><div id="tripTotals"></div><p class="t-note" id="tripDiff" hidden></p></div>
-              <p class="t-sr" id="tripSay" role="status"></p>
-              <p class="t-note t-fine">This is an estimate, not a fixed price. Toll and border tax rates change, and extra km are charged at the same rate when the journey ends. Parking is not included. Send us your trip for a final quote.</p>
-              <a class="btn-ghost btn-pulse t-send" id="tripSend" href="https://wa.me/919909990520" target="_blank" rel="noopener"><span>Get my exact quote</span></a>
-              <p class="t-links"><a id="tripGoogle" href="https://www.google.com/maps" target="_blank" rel="noopener">See this route on Google Maps</a></p>
-              <details class="t-more" open><summary>Km charged each day</summary><ol id="tripLegs"></ol></details>
-              <details class="t-more" id="tripTolls"><summary>Tolls on this route</summary><ol id="tripTollList"></ol><p class="t-note" id="tripUnpriced" hidden></p></details>
-              <p class="t-note" id="tripUntaxed" hidden></p>
-              <p class="t-credit">Distances: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Place search: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> and GeoNames. Tolls: NHAI single-journey mini bus fees, adjusted for cars and large buses; amounts marked ~ are our estimate. From an <a href="https://github.com/ForceGT/india-toll-plazas" target="_blank" rel="noopener">open dataset</a>.</p>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -451,14 +326,14 @@
     <section class="process container">
       <div class="section-head">
         <p class="section-label reveal">How it works</p>
-        <h2 class="section-title split-reveal">Three steps to the open road</h2>
+        <h2 class="section-title split-reveal">Three steps, whatever you book</h2>
       </div>
       <ol class="steps">
-        <li class="step reveal"><span class="step-no">1</span><h3>Tell us the plan</h3><p>Call, WhatsApp or fill the form — where, when and how many of you.</p></li>
-        <li class="step reveal" style="--delay:.12s"><span class="step-no">2</span><h3>Get a clear quote</h3><p>The right vehicle and route, with a transparent price. No surprises.</p></li>
-        <li class="step reveal" style="--delay:.24s"><span class="step-no">3</span><h3>Sit back &amp; ride</h3><p>Your driver arrives on time. You enjoy the journey — we handle the rest.</p></li>
+        <li class="step reveal"><span class="step-no">1</span><h3>Tell us what you need</h3><p>Pick a car, a flight or a hotel, then share your places and dates.</p></li>
+        <li class="step reveal" style="--delay:.12s"><span class="step-no">2</span><h3>Get options and a price</h3><p>We reply on WhatsApp with what fits your plan and what it costs.</p></li>
+        <li class="step reveal" style="--delay:.24s"><span class="step-no">3</span><h3>Confirm and travel</h3><p>Say yes and we book it. Your vehicle, ticket or room is ready for you.</p></li>
       </ol>
-      <div class="steps-road reveal" aria-hidden="true"><span class="steps-road-line"></span><img src="assets/img/logo-icon.png?v=20261227a" alt="" class="steps-road-bus" /></div>
+      <div class="steps-road reveal" aria-hidden="true"><span class="steps-road-line"></span><img src="assets/img/logo-icon.png?v=20261227b" alt="" class="steps-road-bus" /></div>
     </section>
 
     <!-- ═══════════ REVIEWS ═══════════ -->
@@ -497,10 +372,6 @@
             </blockquote>
           </div>
           <div class="review-progress"><span></span></div>
-        </div>
-
-        <div class="review-tags reveal">
-          <span>Hassle-free trip</span><span>Supportive staff</span><span>Cordial drivers</span><span>Well organised</span><span>Punctual</span><span>Comfortable journey</span>
         </div>
 
         <div class="review-cta reveal">
@@ -542,12 +413,6 @@
                 <span class="c-ico"><svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle class="c-lens" cx="12" cy="12" r="4"/><path d="M16.800 7.200v.01"/></svg></span>
                 <span><small>Follow us</small>@angel_travels_ahmedabad_</span>
               </a>
-            </li>
-            <li class="reveal">
-              <div class="c-item c-hours">
-                <span class="c-ico c-live"><span></span></span>
-                <span><small>Hours</small>Open 24 hours, all week</span>
-              </div>
             </li>
           </ul>
         </div>
@@ -595,13 +460,13 @@
   <footer class="footer">
     <div class="container">
       <div class="footer-top">
-        <img class="footer-logo" src="assets/img/logo-full.png?v=20261227a" alt="Angel Travels — Let's travel, let's explore" loading="lazy" />
+        <img class="footer-logo" src="assets/img/logo-full.png?v=20261227b" alt="Angel Travels — Let's travel, let's explore" loading="lazy" />
         <p class="footer-big">Let's travel.<br /><em>Let's explore.</em></p>
       </div>
       <div class="footer-cols">
         <div><h4>Visit</h4><p>FF 108, Shantideep-2,<br />opp. AUDA Garden, nr. GST Road,<br />New Ranip, Ahmedabad 382470</p></div>
         <div><h4>Talk</h4><p><a href="tel:+919909990520" class="u-link">+91 99099 90520</a><br /><a href="mailto:angeltravels1225@gmail.com" class="u-link">angeltravels1225@gmail.com</a></p></div>
-        <div><h4>Explore</h4><p><a href="#about" class="u-link">About us</a><br /><a href="#services" class="u-link">Our services</a><br /><a href="#trip" class="u-link">Trip cost</a><br /><a href="#fleet" class="u-link">Fleet</a></p></div>
+        <div><h4>Explore</h4><p><a href="#about" class="u-link">About us</a><br /><a href="car-rental.html" class="u-link">Car rental</a><br /><a href="flight-booking.html" class="u-link">Flight booking</a><br /><a href="hotel-booking.html" class="u-link">Hotel booking</a></p></div>
         <div><h4>Follow</h4><p><a href="https://www.instagram.com/angel_travels_ahmedabad_/" target="_blank" rel="noopener" class="u-link">Instagram</a><br /><a href="https://wa.me/c/919909990520" target="_blank" rel="noopener" class="u-link">WhatsApp catalogue</a><br /><a href="https://maps.app.goo.gl/MwnJDap7AKi823fN6" target="_blank" rel="noopener" class="u-link">Google Maps</a><br /><a href="https://search.google.com/local/writereview?placeid=ChIJ-xpoLSuDXjkRud8wlZW5t4k" target="_blank" rel="noopener" class="u-link">Review us on Google</a></p></div>
       </div>
       <div class="footer-bottom">
@@ -630,7 +495,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/main.js?v=20261227a"></script>
-  <script src="assets/js/trip.js?v=20261227a"></script>
+  <script src="assets/js/main.js?v=20261227b"></script>
 </body>
 </html>

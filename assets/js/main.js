@@ -68,7 +68,7 @@
   /* ───────────────────────── Intro ───────────────────────── */
   function runIntro() {
     const overlay = $('#intro');
-    if (!root.hasAttribute('data-intro')) { overlay.remove(); markReady(); return; }
+    if (!root.hasAttribute('data-intro')) { if (overlay) overlay.remove(); markReady(); return; }
 
     const setPhase = (p) => (p ? root.setAttribute('data-intro', p) : root.removeAttribute('data-intro'));
     const backdrop = $('.intro-backdrop', overlay);
@@ -270,7 +270,6 @@
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
     const id = a.getAttribute('href').slice(1);
-    if (a.dataset.prefill) setType(a.dataset.prefill);
     if (menuOpen) setMenu(false);
     if (scrollToId(id)) e.preventDefault();
     if (a.classList.contains('brand')) {
@@ -280,8 +279,9 @@
   });
 
   const navLinks = $$('.nav-link');
-  const trackedSections = ['about', 'services', 'trip', 'fleet', 'reviews', 'contact'].map((id) => document.getElementById(id));
+  const trackedSections = ['about', 'services', 'fleet', 'reviews', 'contact'].map((id) => document.getElementById(id)).filter(Boolean);
   function updateActive() {
+    if (!trackedSections.length) return; // service pages mark their own link
     const mark = window.innerHeight * 0.4;
     let active = null;
     trackedSections.forEach((s) => { if (s.getBoundingClientRect().top <= mark) active = s.id; });
@@ -397,7 +397,7 @@
   $$('.reveal, .split-reveal, .img-reveal').forEach((el) => io.observe(el));
 
   /* ───────────────────────── Marquee — steady speed, independent of scrolling ───────────────────────── */
-  {
+  if ($('.marquee-track')) {
     const track = $('.marquee-track');
     let x = 0, hovering = false, onScreen = true;
     let half = track.scrollWidth / 2;
@@ -443,129 +443,131 @@
   }
 
   /* ───────────────────────── Fleet gallery — a straight, endless strip ───────────────────────── */
-  const gallery = $('#gallery');
-  const cards = $$('.g-card', gallery);
-  // A second set of cards keeps the strip full on very wide screens.
-  const rail = [...cards, ...cards.map((c) => {
-    const copy = c.cloneNode(true);
-    copy.setAttribute('aria-hidden', 'true');
-    return c.parentNode.appendChild(copy);
-  })];
-  {
-    let x = 0, target = 0, dragging = false, startX = 0, startY = 0, startT = 0, moved = 0, lastPX = 0, vel = 0, hover = false, visible = false;
-    let cardW = 300, spacing = 340, total = spacing * rail.length;
-    const measure = () => {
-      cardW = cards[0].offsetWidth;
-      spacing = cardW + Math.max(24, cardW * 0.14);
-      total = spacing * rail.length;
-    };
-    measure();
-    window.addEventListener('resize', measure);
+  if ($('#gallery')) {
+    const gallery = $('#gallery');
+    const cards = $$('.g-card', gallery);
+    // A second set of cards keeps the strip full on very wide screens.
+    const rail = [...cards, ...cards.map((c) => {
+      const copy = c.cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      return c.parentNode.appendChild(copy);
+    })];
+    {
+      let x = 0, target = 0, dragging = false, startX = 0, startY = 0, startT = 0, moved = 0, lastPX = 0, vel = 0, hover = false, visible = false;
+      let cardW = 300, spacing = 340, total = spacing * rail.length;
+      const measure = () => {
+        cardW = cards[0].offsetWidth;
+        spacing = cardW + Math.max(24, cardW * 0.14);
+        total = spacing * rail.length;
+      };
+      measure();
+      window.addEventListener('resize', measure);
 
-    function layout() {
-      rail.forEach((c, i) => {
-        let p = i * spacing + x;
-        p = ((p % total) + total) % total;
-        if (p > total / 2) p -= total;
-        c.style.transform = `translate3d(${p - cardW / 2}px, 0, 0)`;
+      function layout() {
+        rail.forEach((c, i) => {
+          let p = i * spacing + x;
+          p = ((p % total) + total) % total;
+          if (p > total / 2) p -= total;
+          c.style.transform = `translate3d(${p - cardW / 2}px, 0, 0)`;
+        });
+      }
+
+      if (finePointer) {
+        gallery.addEventListener('mouseenter', () => (hover = true));
+        gallery.addEventListener('mouseleave', () => (hover = false));
+      }
+      gallery.addEventListener('pointerdown', (e) => {
+        dragging = true; moved = 0; startX = lastPX = e.clientX; startY = e.clientY; startT = target; vel = 0;
+        gallery.classList.add('is-dragging');
+        gallery.setPointerCapture(e.pointerId);
+      });
+      gallery.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        moved = Math.max(moved, Math.abs(dx), Math.abs(e.clientY - startY));
+        vel = e.clientX - lastPX; lastPX = e.clientX;
+        target = startT + dx * 1.15;
+      });
+      const end = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        gallery.classList.remove('is-dragging');
+        target += vel * 14;
+        // pointercancel means the browser took the touch over to scroll the page, so it is never a tap.
+        if (e.type === 'pointerup' && moved < 6) {
+          // A tap, not a drag: open the photo under the pointer.
+          const hit = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList && el.classList.contains('g-card'));
+          if (hit) openLightbox(rail.indexOf(hit) % cards.length);
+        }
+      };
+      gallery.addEventListener('pointerup', end);
+      gallery.addEventListener('pointercancel', end);
+      new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(gallery);
+
+      layout();
+      const steps = stepper();
+      (function loop(now) {
+        const n = steps(now || performance.now());
+        if (visible) {
+          if (!dragging && !reduced) target -= (hover ? 0.225 : 0.825) * n;
+          x = lerp(x, target, 1 - Math.pow(1 - (dragging ? 0.25 : 0.075), n));
+          layout();
+        }
+        requestAnimationFrame(loop);
+      })();
+    }
+
+    /* ───────────────────────── Lightbox ───────────────────────── */
+    const lb = $('#lightbox');
+    const lbImg = $('img', lb);
+    const lbCap = $('figcaption', lb);
+    let lbIndex = 0;
+    function showPhoto(i) {
+      lbIndex = (i + cards.length) % cards.length;
+      const card = cards[lbIndex];
+      lbImg.classList.remove('is-shown');
+      setTimeout(() => {
+        lbImg.src = $('img', card).src;
+        lbImg.alt = $('img', card).alt;
+        lbCap.textContent = card.dataset.caption;
+        const show = () => requestAnimationFrame(() => lbImg.classList.add('is-shown'));
+        if (lbImg.complete) show(); else lbImg.onload = show;
+      }, lb.classList.contains('is-open') ? 350 : 0);
+    }
+    function openLightbox(i) {
+      showPhoto(i);
+      lb.classList.add('is-open');
+      lb.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      layerOpened(closeLightbox);
+    }
+    function closeLightbox() {
+      lb.classList.remove('is-open');
+      lb.setAttribute('aria-hidden', 'true');
+      lbImg.classList.remove('is-shown');
+      document.body.style.overflow = '';
+      layerClosed();
+    }
+    $('.lb-close', lb).addEventListener('click', closeLightbox);
+    $('.lb-prev', lb).addEventListener('click', () => showPhoto(lbIndex - 1));
+    $('.lb-next', lb).addEventListener('click', () => showPhoto(lbIndex + 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+    document.addEventListener('keydown', (e) => {
+      if (!lb.classList.contains('is-open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') showPhoto(lbIndex + 1);
+      if (e.key === 'ArrowLeft') showPhoto(lbIndex - 1);
+    });
+    {
+      let sx = null;
+      lb.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+      lb.addEventListener('touchend', (e) => {
+        if (sx === null) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        if (Math.abs(dx) > 50) showPhoto(lbIndex + (dx < 0 ? 1 : -1));
+        sx = null;
       });
     }
-
-    if (finePointer) {
-      gallery.addEventListener('mouseenter', () => (hover = true));
-      gallery.addEventListener('mouseleave', () => (hover = false));
-    }
-    gallery.addEventListener('pointerdown', (e) => {
-      dragging = true; moved = 0; startX = lastPX = e.clientX; startY = e.clientY; startT = target; vel = 0;
-      gallery.classList.add('is-dragging');
-      gallery.setPointerCapture(e.pointerId);
-    });
-    gallery.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      moved = Math.max(moved, Math.abs(dx), Math.abs(e.clientY - startY));
-      vel = e.clientX - lastPX; lastPX = e.clientX;
-      target = startT + dx * 1.15;
-    });
-    const end = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      gallery.classList.remove('is-dragging');
-      target += vel * 14;
-      // pointercancel means the browser took the touch over to scroll the page, so it is never a tap.
-      if (e.type === 'pointerup' && moved < 6) {
-        // A tap, not a drag: open the photo under the pointer.
-        const hit = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList && el.classList.contains('g-card'));
-        if (hit) openLightbox(rail.indexOf(hit) % cards.length);
-      }
-    };
-    gallery.addEventListener('pointerup', end);
-    gallery.addEventListener('pointercancel', end);
-    new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(gallery);
-
-    layout();
-    const steps = stepper();
-    (function loop(now) {
-      const n = steps(now || performance.now());
-      if (visible) {
-        if (!dragging && !reduced) target -= (hover ? 0.225 : 0.825) * n;
-        x = lerp(x, target, 1 - Math.pow(1 - (dragging ? 0.25 : 0.075), n));
-        layout();
-      }
-      requestAnimationFrame(loop);
-    })();
-  }
-
-  /* ───────────────────────── Lightbox ───────────────────────── */
-  const lb = $('#lightbox');
-  const lbImg = $('img', lb);
-  const lbCap = $('figcaption', lb);
-  let lbIndex = 0;
-  function showPhoto(i) {
-    lbIndex = (i + cards.length) % cards.length;
-    const card = cards[lbIndex];
-    lbImg.classList.remove('is-shown');
-    setTimeout(() => {
-      lbImg.src = $('img', card).src;
-      lbImg.alt = $('img', card).alt;
-      lbCap.textContent = card.dataset.caption;
-      const show = () => requestAnimationFrame(() => lbImg.classList.add('is-shown'));
-      if (lbImg.complete) show(); else lbImg.onload = show;
-    }, lb.classList.contains('is-open') ? 350 : 0);
-  }
-  function openLightbox(i) {
-    showPhoto(i);
-    lb.classList.add('is-open');
-    lb.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    layerOpened(closeLightbox);
-  }
-  function closeLightbox() {
-    lb.classList.remove('is-open');
-    lb.setAttribute('aria-hidden', 'true');
-    lbImg.classList.remove('is-shown');
-    document.body.style.overflow = '';
-    layerClosed();
-  }
-  $('.lb-close', lb).addEventListener('click', closeLightbox);
-  $('.lb-prev', lb).addEventListener('click', () => showPhoto(lbIndex - 1));
-  $('.lb-next', lb).addEventListener('click', () => showPhoto(lbIndex + 1));
-  lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
-  document.addEventListener('keydown', (e) => {
-    if (!lb.classList.contains('is-open')) return;
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowRight') showPhoto(lbIndex + 1);
-    if (e.key === 'ArrowLeft') showPhoto(lbIndex - 1);
-  });
-  {
-    let sx = null;
-    lb.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
-    lb.addEventListener('touchend', (e) => {
-      if (sx === null) return;
-      const dx = e.changedTouches[0].clientX - sx;
-      if (Math.abs(dx) > 50) showPhoto(lbIndex + (dx < 0 ? 1 : -1));
-      sx = null;
-    });
   }
 
   /* ───────────────────────── Process road — the logo bus drives along as you scroll ───────────────────────── */
@@ -579,7 +581,7 @@
   }
 
   /* ───────────────────────── Reviews ───────────────────────── */
-  {
+  if ($('.review')) {
     const slides = $$('.review');
     const now = $('#rcNow');
     $('#rcTotal').textContent = String(slides.length).padStart(2, '0');
@@ -625,89 +627,93 @@
   }
 
   /* ───────────────────────── Contact ───────────────────────── */
-  const mapWrap = $('.map-wrap');
-  $('.map-veil', mapWrap).addEventListener('click', () => mapWrap.classList.add('is-live'));
-  mapWrap.addEventListener('mouseleave', () => mapWrap.classList.remove('is-live'));
-  // On touch screens, hand scrolling back to the page once the visitor leaves the map.
-  document.addEventListener('touchstart', (e) => { if (!mapWrap.contains(e.target)) mapWrap.classList.remove('is-live'); }, { passive: true });
-  new IntersectionObserver((es) => { if (!es[es.length - 1].isIntersecting) mapWrap.classList.remove('is-live'); }).observe(mapWrap);
+  if ($('.map-wrap')) {
+    const mapWrap = $('.map-wrap');
+    $('.map-veil', mapWrap).addEventListener('click', () => mapWrap.classList.add('is-live'));
+    mapWrap.addEventListener('mouseleave', () => mapWrap.classList.remove('is-live'));
+    // On touch screens, hand scrolling back to the page once the visitor leaves the map.
+    document.addEventListener('touchstart', (e) => { if (!mapWrap.contains(e.target)) mapWrap.classList.remove('is-live'); }, { passive: true });
+    new IntersectionObserver((es) => { if (!es[es.length - 1].isIntersecting) mapWrap.classList.remove('is-live'); }).observe(mapWrap);
+  }
 
   /* ───────────────────────── Booking form ───────────────────────── */
-  const form = $('#bookingForm');
-  const tabs = $$('.b-tab', form);
-  const pill = $('.booking-pill', form);
-  let bookingType = 'vehicle';
+  if ($('#bookingForm')) {
+    const form = $('#bookingForm');
+    const tabs = $$('.b-tab', form);
+    const pill = $('.booking-pill', form);
+    let bookingType;
 
-  // Each tab shows only its own questions (data-for on the fields in index.html).
-  function setType(type) {
-    bookingType = type;
-    tabs.forEach((t, idx) => {
-      const on = t.dataset.type === type;
-      t.classList.toggle('is-active', on);
-      t.setAttribute('aria-selected', String(on));
-      if (on) pill.style.transform = `translateX(${idx * 100}%)`;
-    });
-    $$('[data-for]', form).forEach((f) => { f.hidden = !f.dataset.for.split(' ').includes(type); f.classList.remove('is-error'); });
-    $$(`[data-label-${type}]`, form).forEach((lab) => {
-      const next = lab.getAttribute(`data-label-${type}`);
-      if (lab.textContent === next) return;
-      lab.textContent = next;
-      lab.classList.remove('swap'); void lab.offsetWidth; lab.classList.add('swap');
+    // Each tab shows only its own questions (data-for on the fields in index.html).
+    function setType(type) {
+      bookingType = type;
+      tabs.forEach((t, idx) => {
+        const on = t.dataset.type === type;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+        if (on) pill.style.transform = `translateX(${idx * 100}%)`;
+      });
+      $$('[data-for]', form).forEach((f) => { f.hidden = !f.dataset.for.split(' ').includes(type); f.classList.remove('is-error'); });
+      $$(`[data-label-${type}]`, form).forEach((lab) => {
+        const next = lab.getAttribute(`data-label-${type}`);
+        if (lab.textContent === next) return;
+        lab.textContent = next;
+        lab.classList.remove('swap'); void lab.offsetWidth; lab.classList.add('swap');
+      });
+    }
+    tabs.forEach((t) => t.addEventListener('click', (e) => { ripple(t, e); setType(t.dataset.type); }));
+    setType(form.dataset.type || 'vehicle');
+
+    $$('.field input', form).forEach((inp) => inp.addEventListener('input', () => inp.closest('.field').classList.remove('is-error')));
+
+    // iPhones leave an empty date box blank, so it gets a hint (see .is-empty in style.css).
+    const [dateBox, backBox] = $$('input[type="date"]', form);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    dateBox.min = backBox.min = today;
+    const markDates = () => {
+      [dateBox, backBox].forEach((d) => d.closest('.field').classList.toggle('is-empty', !d.value));
+      backBox.min = dateBox.value || today;
+    };
+    [dateBox, backBox].forEach((d) => ['input', 'change'].forEach((t) => d.addEventListener(t, markDates)));
+    markDates();
+    const niceDate = (v) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      const bad = [];
+      if (!data.name.trim()) bad.push('name');
+      if (data.phone.replace(/\D/g, '').length < 10) bad.push('phone');
+      ({ vehicle: [], flight: ['from', 'to', 'date'], hotel: ['place', 'date'] })[bookingType].forEach((n) => { if (!data[n].trim()) bad.push(n); });
+      if (bookingType !== 'vehicle' && data.back && data.date && data.back < data.date) bad.push('back');
+      if (bad.length) {
+        bad.forEach((n) => {
+          const f = $(`[name="${n}"]`, form).closest('.field');
+          f.classList.remove('is-error'); void f.offsetWidth; f.classList.add('is-error');
+        });
+        toast(bad[0] === 'phone' ? 'Please enter a valid phone number' : bad[0] === 'back' ? 'The second date is before the first' : 'Please fill the marked boxes');
+        return;
+      }
+      const when = data.date && niceDate(data.date), back = data.back && niceDate(data.back);
+      const lines = [
+        `Hello Angel Travels! I'd like to enquire about: *${{ vehicle: 'Car rental', flight: `${data.flight} flight booking`, hotel: 'Hotel booking' }[bookingType]}*`,
+        `Name: ${data.name}`,
+        `Phone: ${data.phone}`,
+        ...{
+          vehicle: [data.from && `Pick-up: ${data.from}`, data.to && `Destination: ${data.to}`, when && `Date: ${when}`, `Vehicle: ${data.vehicle}`],
+          flight: [`From: ${data.from}`, `To: ${data.to}`, `Departure: ${when}`, back && `Return: ${back}`, `Passengers: ${data.people}`],
+          hotel: [`Place: ${data.place}`, `Check-in: ${when}`, back && `Check-out: ${back}`, `Price range per night: ${data.budget}`],
+        }[bookingType],
+        data.note && `Note: ${data.note}`,
+      ].filter(Boolean);
+      const btn = $('.btn-send', form);
+      btn.classList.add('is-sent');
+      const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+      // Opened straight from the tap: Safari blocks windows that open later.
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => btn.classList.remove('is-sent'), 3800);
     });
   }
-  tabs.forEach((t) => t.addEventListener('click', (e) => { ripple(t, e); setType(t.dataset.type); }));
-  setType('vehicle');
-
-  $$('.field input', form).forEach((inp) => inp.addEventListener('input', () => inp.closest('.field').classList.remove('is-error')));
-
-  // iPhones leave an empty date box blank, so it gets a hint (see .is-empty in style.css).
-  const [dateBox, backBox] = $$('input[type="date"]', form);
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  dateBox.min = backBox.min = today;
-  const markDates = () => {
-    [dateBox, backBox].forEach((d) => d.closest('.field').classList.toggle('is-empty', !d.value));
-    backBox.min = dateBox.value || today;
-  };
-  [dateBox, backBox].forEach((d) => ['input', 'change'].forEach((t) => d.addEventListener(t, markDates)));
-  markDates();
-  const niceDate = (v) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }); };
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
-    const bad = [];
-    if (!data.name.trim()) bad.push('name');
-    if (data.phone.replace(/\D/g, '').length < 10) bad.push('phone');
-    ({ vehicle: [], flight: ['from', 'to', 'date'], hotel: ['place', 'date'] })[bookingType].forEach((n) => { if (!data[n].trim()) bad.push(n); });
-    if (bookingType !== 'vehicle' && data.back && data.date && data.back < data.date) bad.push('back');
-    if (bad.length) {
-      bad.forEach((n) => {
-        const f = $(`[name="${n}"]`, form).closest('.field');
-        f.classList.remove('is-error'); void f.offsetWidth; f.classList.add('is-error');
-      });
-      toast(bad[0] === 'phone' ? 'Please enter a valid phone number' : bad[0] === 'back' ? 'The second date is before the first' : 'Please fill the marked boxes');
-      return;
-    }
-    const when = data.date && niceDate(data.date), back = data.back && niceDate(data.back);
-    const lines = [
-      `Hello Angel Travels! I'd like to enquire about: *${{ vehicle: 'Car rental', flight: `${data.flight} flight booking`, hotel: 'Hotel booking' }[bookingType]}*`,
-      `Name: ${data.name}`,
-      `Phone: ${data.phone}`,
-      ...{
-        vehicle: [data.from && `Pick-up: ${data.from}`, data.to && `Destination: ${data.to}`, when && `Date: ${when}`, `Vehicle: ${data.vehicle}`],
-        flight: [`From: ${data.from}`, `To: ${data.to}`, `Departure: ${when}`, back && `Return: ${back}`, `Passengers: ${data.people}`],
-        hotel: [`Place: ${data.place}`, `Check-in: ${when}`, back && `Check-out: ${back}`, `Price range per night: ${data.budget}`],
-      }[bookingType],
-      data.note && `Note: ${data.note}`,
-    ].filter(Boolean);
-    const btn = $('.btn-send', form);
-    btn.classList.add('is-sent');
-    const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
-    // Opened straight from the tap: Safari blocks windows that open later.
-    window.open(url, '_blank', 'noopener');
-    setTimeout(() => btn.classList.remove('is-sent'), 3800);
-  });
 
   /* ───────────────────────── Footer year ───────────────────────── */
   $('#year').textContent = new Date().getFullYear();

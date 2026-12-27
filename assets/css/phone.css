@@ -14,11 +14,18 @@
 .hero-title { font-size: 2.95rem; }
 .hero-visual { max-width: 290px; margin: 8px auto 0; }
 .btn-drive, .btn-ghost { height: 50px; }
-.hero-calc { margin-top: 4px; }
 .float-card { padding: 10px 13px; }
 .float-k { font-size: 1.2rem; }
 .marquee { padding: 16px 0; }
 .marquee-track span { font-size: 1.35rem; }
+
+/* Service pages */
+.page-hero { padding: calc(var(--header-h) + 14px) 0 30px; }
+.page-title { font-size: 2.6rem; margin: 6px 0 12px; }
+.book-page { gap: 34px; padding-top: 34px; padding-bottom: 56px; }
+.book-steps { margin-top: 20px; }
+.book-steps li { padding: 0 0 20px 54px; }
+.book-ready { padding: 18px; }
 
 /* About */
 .about { gap: 30px; }
@@ -32,9 +39,7 @@
 .stat-label { margin-top: 5px; letter-spacing: 0.08em; }
 
 /* Services: a 2 × 2 grid */
-.services > .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.services .section-head { grid-column: 1 / -1; margin-bottom: 12px; }
-.service-grid { display: contents; }
+.service-grid { gap: 12px; }
 .service-card { border-radius: 18px; }
 .service-inner { padding: 16px 14px; }
 .service-no { top: 14px; right: 14px; font-size: 0.95rem; }
@@ -56,7 +61,7 @@
 .trip-grid { gap: 26px; }
 .t-vehicles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .t-veh > span { min-height: 0; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 14px; }
-.t-veh svg { width: 48px; height: 25px; }
+.t-veh svg { width: 60px; height: 31px; }
 .t-tries { margin-bottom: 14px; }
 .t-tries button { font-size: 0.74rem; padding: 8px 12px; }
 .t-stop { gap: 10px; padding-bottom: 8px; }
@@ -103,8 +108,6 @@
 .review-stage { padding: 28px 20px 30px; border-radius: 20px; }
 .review p { font-size: 1.35rem; line-height: 1.35; }
 .review footer { margin-top: 18px; gap: 10px; }
-.review-tags { margin-top: 18px; gap: 8px; }
-.review-tags span { padding: 6px 13px; }
 .review-cta { margin-top: 22px; }
 .contact-grid { gap: 28px; }
 .contact-list { margin-top: 18px; gap: 2px; }
