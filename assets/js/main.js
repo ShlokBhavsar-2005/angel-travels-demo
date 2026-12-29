@@ -443,7 +443,9 @@
   }
 
   /* ───────────────────────── Fleet gallery — a straight, endless strip ───────────────────────── */
-  if ($('#gallery')) {
+  // Waits a moment for photos the owner may have published (see site.js).
+  if ($('#gallery')) (window.AngelSite ? window.AngelSite.soon : Promise.resolve()).then(() => {
+    if (window.AngelSite) window.AngelSite.gallery($('#galleryTrack'));
     const gallery = $('#gallery');
     const cards = $$('.g-card', gallery);
     // A second set of cards keeps the strip full on very wide screens.
@@ -568,7 +570,7 @@
         sx = null;
       });
     }
-  }
+  });
 
   /* ───────────────────────── Process road — the logo bus drives along as you scroll ───────────────────────── */
   const roadEl = $('.steps-road');

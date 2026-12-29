@@ -41,13 +41,26 @@
       Goa: { amount: 8500, days: 30 },
     },
   };
+  // Rates published from the dashboard replace the ones above.
+  const site = window.AngelSite;
+  function useRates() {
+    const r = site && site.rates();
+    if (!r) return;
+    Object.entries(PRICING.vehicles).forEach(([k, v]) => {
+      if (!(k in r)) return;
+      v.perKm = r[k] > 0 ? r[k] : null;
+      const card = document.querySelector(`input[name="tripVehicle"][value="${k}"]`), text = card && card.closest('label').querySelector('small');
+      if (text) text.textContent = `${v.seats} seats, ${v.perKm ? `₹${v.perKm} a km` : 'ask for rate'}`;
+    });
+  }
+  useRates();
   const WA = '919909990520';
   const ROUTERS = [
     'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
     'https://router.project-osrm.org/route/v1/driving/',
   ];
   const MAX_STOPS = 8;
-  const DATA_URL = 'assets/js/trip-data.js?v=20261229a';
+  const DATA_URL = 'assets/js/trip-data.js?v=20261229b';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = document.getElementById('trip');
@@ -792,4 +805,5 @@
   roundTrip = $('#tripRound').checked;
   renderStops();
   render();
+  if (site) site.fresh.then(() => { useRates(); render(); });
 })();
