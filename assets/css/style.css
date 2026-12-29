@@ -687,7 +687,17 @@ html.ready .scroll-cue { animation: fade-in 1s ease 2s forwards; }
   pointer-events: none;
 }
 .service-card:hover .service-glow { opacity: 1; }
+.service-card:hover .link-arrow::after, .service-card:focus-visible .link-arrow::after { transform: scaleX(1); background: var(--orange); }
+.service-card:hover .link-arrow svg { animation: arrow-loop 0.7s var(--ease-io); }
+.service-card:focus-visible { border-radius: 24px; }
+.service-card:active { border-color: var(--orange); background: var(--bg-2); }
 .service-inner { position: relative; padding: clamp(24px, 2.3vw, 34px); display: flex; flex-direction: column; height: 100%; transform: translateZ(30px); }
+/* Touch screens: no 3D. In Chrome on Android it made taps miss what was inside the card. */
+@media (hover: none), (pointer: coarse) {
+  .service-grid { perspective: none; }
+  .service-card { transform-style: flat; }
+  .service-inner { transform: none; }
+}
 .service-no { position: absolute; top: 28px; right: 32px; font-family: var(--font-display); font-style: italic; font-size: 1.1rem; color: var(--ink-3); }
 .service-icon { width: 74px; height: 74px; border-radius: 20px; display: grid; place-items: center; background: var(--bg-2); margin-bottom: 30px; transition: background 0.5s, transform 0.6s var(--ease-spring); }
 .service-card:hover .service-icon { background: var(--ink); transform: translateY(-4px); }
